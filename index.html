@@ -1,0 +1,3077 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AshaCare – પરિવાર માહિતી વ્યવસ્થાપન</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style id="dynamicPrintStyle">
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+    }
+  </style>
+
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-hover: #0d5e58;
+      --primary-light: #ccfbf1;
+      --accent: #059669;
+      --accent-light: #d1fae5;
+      --bg: #eefaf6;
+      --bg-gradient: linear-gradient(180deg, #e6f7f2 0%, #f4fbf9 45%, #f8fafc 100%);
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --blue-light: #dbeafe;
+      --blue: #1d4ed8;
+      --pink-light: #fce7f3;
+      --pink: #be185d;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 118, 110, 0.12);
+      --shadow-lg: 0 22px 48px rgba(15, 23, 42, 0.22);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * { box-sizing: border-box; font-family: 'Noto Sans Gujarati', 'Inter', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg-gradient); color: var(--text); line-height: 1.55; min-height: 100vh; }
+
+    .app-header {
+      background: linear-gradient(125deg, #0f766e 0%, #0d9488 50%, #059669 100%);
+      color: #fff; padding: 15px 22px; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 4px 18px rgba(15, 118, 110, 0.22);
+    }
+    .header-inner { max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-icon { width: 46px; height: 46px; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.35); border-radius: 14px; display: grid; place-items: center; flex-shrink: 0; }
+    .brand h1 { margin: 0; font-size: 1.4rem; font-weight: 700; }
+    .brand p { margin: 0; font-size: 0.84rem; opacity: 0.94; }
+
+    .lang-switcher { display: flex; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.25); padding: 4px; border-radius: 12px; gap: 4px; }
+    .lang-btn { background: transparent; color: #fff; border: none; padding: 6px 14px; border-radius: 9px; font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: var(--transition); }
+    .lang-btn.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+
+    .nav-bar { background: rgba(255,255,255,0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border-soft); padding: 8px 16px; overflow-x: auto; position: sticky; top: 76px; z-index: 90; }
+    .nav-inner { max-width: 1280px; margin: 0 auto; display: flex; gap: 6px; }
+    .nav-tab { background: transparent; border: none; border-radius: 10px; padding: 10px 14px; font-size: 0.91rem; font-weight: 600; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 7px; white-space: nowrap; transition: var(--transition); }
+    .nav-tab:hover { color: var(--primary); background: #ecfdf5; }
+    .nav-tab.active { color: #fff; background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); box-shadow: 0 3px 10px rgba(15,118,110,0.24); }
+
+    .main-container { max-width: 1280px; margin: 24px auto; padding: 0 16px 64px; }
+    .view-section { display: none; animation: fadeIn 0.24s ease; }
+    .view-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border-soft); box-shadow: var(--shadow-sm); padding: 22px; margin-bottom: 20px; }
+    .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; }
+    .card-title { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+
+    .welcome-banner { background: linear-gradient(135deg, #fff 0%, #ecfdf5 100%); border: 1px solid #a7f3d0; border-radius: var(--radius); padding: 16px 20px; margin-bottom: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; box-shadow: var(--shadow-sm); }
+    .welcome-banner h2 { margin: 0; font-size: 1.1rem; color: var(--primary); }
+    .welcome-banner p { margin: 2px 0 0; font-size: 0.87rem; color: var(--text-muted); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .stat-card { background: var(--surface); border-radius: var(--radius); padding: 16px 18px; border: 1px solid var(--border-soft); box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 14px; transition: var(--transition); }
+    .stat-card.clickable { cursor: pointer; }
+    .stat-card.clickable:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: #99f6e4; }
+    .stat-icon { width: 50px; height: 50px; border-radius: 14px; background: linear-gradient(135deg, #ccfbf1 0%, #99f6e4 100%); color: var(--primary); display: grid; place-items: center; flex-shrink: 0; font-size: 1.45rem; }
+    .stat-icon.green { background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); color: var(--accent); }
+    .stat-icon.blue { background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); color: var(--blue); }
+    .stat-icon.pink { background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%); color: var(--pink); }
+    .stat-icon.red { background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); color: var(--danger); }
+    .stat-icon.amber { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: var(--warning); }
+    .stat-value { font-size: 1.65rem; font-weight: 700; line-height: 1.1; }
+    .stat-label { font-size: 0.83rem; color: var(--text-muted); margin-top: 3px; font-weight: 500; }
+
+    .quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+    .action-tile { background: linear-gradient(180deg, #fff 0%, #f8fafc 100%); border: 1px solid var(--border); border-radius: 14px; padding: 18px 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; font-weight: 600; font-size: 0.93rem; color: var(--text); transition: var(--transition); }
+    .action-tile:hover { background: linear-gradient(180deg, #f0fdfa 0%, #ccfbf1 100%); border-color: var(--primary); color: var(--primary); transform: translateY(-3px); box-shadow: var(--shadow-md); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: var(--radius-sm); border: none; font-size: 0.91rem; font-weight: 600; cursor: pointer; transition: var(--transition); white-space: nowrap; }
+    .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, #0d9488 100%); color: #fff; box-shadow: 0 2px 6px rgba(15,118,110,0.22); }
+    .btn-primary:hover { background: linear-gradient(135deg, var(--primary-hover) 0%, var(--primary) 100%); transform: translateY(-1px); }
+    .btn-accent { background: linear-gradient(135deg, var(--accent) 0%, #10b981 100%); color: #fff; box-shadow: 0 2px 6px rgba(5,150,105,0.22); }
+    .btn-accent:hover { background: #047857; transform: translateY(-1px); }
+    .btn-secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 0.82rem; border-radius: 8px; }
+
+    .person-link-btn { background: none; border: none; padding: 2px 0; color: var(--primary); font-weight: 700; font-size: 0.95rem; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 4px; transition: var(--transition); }
+    .person-link-btn:hover { color: var(--accent); text-decoration-style: solid; }
+
+    .pill-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pill-btn { background: var(--surface-alt); color: var(--text-muted); border: 1px solid var(--border); border-radius: 22px; padding: 7px 15px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: var(--transition); }
+    .pill-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .pill-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 2px 8px rgba(15,118,110,0.25); }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .form-control { padding: 10px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.94rem; background: #fff; color: var(--text); width: 100%; transition: var(--transition); }
+    .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15,118,110,0.14); }
+    .inline-fill-input { padding: 8px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; min-width: 175px; background: #fff; }
+    .inline-fill-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15,118,110,0.12); }
+    .section-divider { grid-column: 1 / -1; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; margin-top: 8px; font-size: 0.95rem; font-weight: 700; color: var(--primary); }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-soft); border-radius: 12px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; background: #fff; }
+    th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+    th { background: #f1f5f9; color: var(--text-muted); font-weight: 700; font-size: 0.82rem; white-space: nowrap; }
+    tbody tr:nth-child(even) { background: #fafdfc; }
+    tbody tr:hover td { background: #ecfdf5; }
+    tr:last-child td { border-bottom: none; }
+
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.77rem; font-weight: 600; }
+    .badge-teal { background: var(--primary-light); color: var(--primary); }
+    .badge-green { background: var(--accent-light); color: var(--accent); }
+    .badge-blue { background: var(--blue-light); color: var(--blue); }
+    .badge-pink { background: var(--pink-light); color: var(--pink); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+    .badge-amber { background: var(--warning-light); color: var(--warning); }
+    .badge-gray { background: #e2e8f0; color: #334155; }
+
+    .family-item { border: 1px solid var(--border-soft); border-left: 5px solid var(--primary); border-radius: 14px; margin-bottom: 16px; background: #fff; overflow: hidden; box-shadow: var(--shadow-sm); transition: var(--transition); }
+    .family-item:hover { box-shadow: var(--shadow-md); }
+    .family-item-head { background: linear-gradient(90deg, #f8fafc 0%, #f0fdfa 100%); padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--border-soft); }
+    .family-meta { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+
+    .detail-box { background: var(--surface-alt); border: 1px solid var(--border-soft); border-radius: 12px; padding: 11px 13px; }
+    .detail-label { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+    .detail-value { font-size: 0.96rem; font-weight: 600; color: var(--text); margin-top: 2px; }
+
+    .summary-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(90deg, #f0fdfa 0%, #ecfdf5 100%); border: 1px solid #99f6e4; border-radius: 12px; padding: 13px 16px; margin-bottom: 14px; }
+
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.58); z-index: 1000; justify-content: center; align-items: center; padding: 16px; backdrop-filter: blur(3px); }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 750px; max-height: 92vh; overflow-y: auto; border-radius: 18px; padding: 24px; box-shadow: var(--shadow-lg); animation: fadeIn 0.18s ease; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border-soft); gap: 10px; flex-wrap: wrap; }
+    .modal-header h2 { margin: 0; font-size: 1.2rem; color: var(--primary); }
+    .modal-close { background: #f1f5f9; border: none; width: 36px; height: 36px; border-radius: 10px; font-size: 1.25rem; cursor: pointer; }
+    .modal-close:hover { background: #e2e8f0; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-soft); flex-wrap: wrap; }
+
+    .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; background: var(--surface-alt); padding: 13px; border-radius: 12px; border: 1px solid var(--border); max-height: 240px; overflow-y: auto; }
+    .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; cursor: pointer; }
+
+    .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
+    .toast { background: #0f172a; color: #fff; padding: 13px 18px; border-radius: 12px; font-size: 0.92rem; font-weight: 500; box-shadow: var(--shadow-md); animation: fadeIn 0.2s ease; }
+    .toast.success { background: var(--accent); }
+    .toast.error { background: var(--danger); }
+    .toast.warning { background: var(--warning); }
+
+    .notice-box { background: var(--warning-light); border: 1px solid #fcd34d; color: #78350f; padding: 14px 16px; border-radius: 12px; font-size: 0.88rem; margin-bottom: 18px; }
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--text-muted); border: 1px dashed var(--border); border-radius: 12px; background: var(--surface-alt); }
+
+    #pdfStagingContainer { position: fixed; left: -20000px; top: 0; background: #fff; z-index: -1; }
+    .print-sheet-preview { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 0 auto; }
+    .print-table { width: 100%; max-width: 100%; border-collapse: collapse; table-layout: auto; }
+    .print-table thead { display: table-header-group; }
+    .print-table tr { break-inside: avoid; page-break-inside: avoid; }
+    .print-table tr.family-group-row { break-after: avoid; page-break-after: avoid; }
+    .print-table th, .print-table td { border: 1px solid #94a3b8; overflow-wrap: anywhere; word-break: break-word; vertical-align: middle; }
+
+    @media print {
+      body, html { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      body * { visibility: hidden; }
+      .modal-backdrop { position: static !important; background: none !important; padding: 0 !important; display: block !important; }
+      .modal { box-shadow: none !important; max-height: none !important; max-width: 100% !important; width: 100% !important; padding: 0 !important; overflow: visible !important; }
+      #printPreviewContent, #printPreviewContent * { visibility: visible; }
+      #printPreviewContent { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      .print-sheet-preview { border: none !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; }
+      .no-print { display: none !important; }
+    }
+
+    @media (max-width: 640px) {
+      .nav-bar { top: 0; position: static; }
+      .brand h1 { font-size: 1.15rem; }
+      .card { padding: 15px; }
+      .btn { padding: 9px 12px; font-size: 0.85rem; }
+      .inline-fill-input { min-width: 135px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path d="M12 21s-7-4.35-9.5-8.5C.5 9.2 2.4 5 6.5 5c2.2 0 4.1 1.2 5.5 3 1.4-1.8 3.3-3 5.5-3C21.6 5 23.5 9.2 21.5 12.5 19 16.65 12 21 12 21z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 data-i18n="appName">આશાકેર (AshaCare)</h1>
+          <p data-i18n="appSubtitle">પરિવાર માહિતી વ્યવસ્થાપન પ્રણાલી</p>
+        </div>
+      </div>
+
+      <div class="lang-switcher">
+        <button type="button" class="lang-btn active" id="langGuBtn" onclick="setLanguage('gu')">ગુજરાતી</button>
+        <button type="button" class="lang-btn" id="langEnBtn" onclick="setLanguage('en')">English</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-bar">
+    <div class="nav-inner">
+      <button type="button" class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')"><span>🏠</span> <span data-i18n="navDashboard">ડેશબોર્ડ</span></button>
+      <button type="button" class="nav-tab" data-tab="families" onclick="switchTab('families')"><span>👨‍👩‍👧‍👦</span> <span data-i18n="navFamilies">પરિવાર અને સભ્યો</span></button>
+      <button type="button" class="nav-tab" data-tab="missing" onclick="switchTab('missing')"><span>📋</span> <span data-i18n="navMissing">બાકી માહિતી</span></button>
+      <button type="button" class="nav-tab" data-tab="death" onclick="switchTab('death')"><span>🕯️</span> <span data-i18n="navDeathSection">મૃત્યુ વિભાગ</span></button>
+      <button type="button" class="nav-tab" data-tab="customFields" onclick="switchTab('customFields')"><span>⚙️</span> <span data-i18n="navCustomFields">નવા ફીલ્ડ ઉમેરો</span></button>
+      <button type="button" class="nav-tab" data-tab="search" onclick="switchTab('search')"><span>🔍</span> <span data-i18n="navSearch">શોધો અને ઉંમર ફિલ્ટર</span></button>
+      <button type="button" class="nav-tab" data-tab="pdf" onclick="switchTab('pdf')"><span>📄</span> <span data-i18n="navPdf">PDF અને પ્રિન્ટ</span></button>
+      <button type="button" class="nav-tab" data-tab="backup" onclick="switchTab('backup')"><span>💾</span> <span data-i18n="navBackup">બેકઅપ અને સુરક્ષા</span></button>
+    </div>
+  </nav>
+
+  <main class="main-container">
+
+    <!-- DASHBOARD -->
+    <section id="view-dashboard" class="view-section active">
+      <div class="welcome-banner">
+        <div>
+          <h2 data-i18n="welcomeTitle">નમસ્તે! આશાકેર ડિજિટલ રજીસ્ટરમાં સ્વાગત છે</h2>
+          <p data-i18n="welcomeSub">તમારા ગામના પરિવારો, સભ્યો, બાકી માહિતી અને PDF રિપોર્ટ એક જ જગ્યાએ સરળતાથી સાચવો.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="openFamilyModal()">+ <span data-i18n="btnAddFamily">નવો પરિવાર ઉમેરો</span></button>
+          <button type="button" class="btn btn-accent btn-sm" onclick="switchTab('missing')">📋 <span data-i18n="btnCheckMissing">બાકી માહિતી ભરો</span></button>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="dashboardStats"></div>
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">⚡ <span data-i18n="quickActions">ઝડપી ક્રિયાઓ</span></h2></div>
+        <div class="quick-actions">
+          <button type="button" class="action-tile" onclick="openFamilyModal()"><span style="font-size:1.7rem;">➕🏠</span><span data-i18n="btnAddFamily">નવો પરિવાર ઉમેરો</span></button>
+          <button type="button" class="action-tile" onclick="openQuickAddMember()"><span style="font-size:1.7rem;">➕👤</span><span data-i18n="btnAddMember">સભ્ય ઉમેરો</span></button>
+          <button type="button" class="action-tile" onclick="switchTab('missing')"><span style="font-size:1.7rem;">📋</span><span data-i18n="btnCheckMissing">બાકી માહિતી ભરો</span></button>
+          <button type="button" class="action-tile" onclick="openCustomFieldModal()"><span style="font-size:1.7rem;">➕⚙️</span><span data-i18n="btnAddField">નવું ફીલ્ડ ઉમેરો</span></button>
+          <button type="button" class="action-tile" onclick="switchTab('death')"><span style="font-size:1.7rem;">🕯️</span><span data-i18n="navDeathSection">મૃત્યુ વિભાગ</span></button>
+          <button type="button" class="action-tile" onclick="switchTab('pdf')"><span style="font-size:1.7rem;">📄</span><span data-i18n="btnGeneratePdf">PDF / પ્રિન્ટ બનાવો</span></button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">🕒 <span data-i18n="recentFamilies">તાજેતરમાં ઉમેરાયેલા પરિવારો</span></h2></div>
+          <div id="recentFamiliesList"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">📝 <span data-i18n="recentUpdated">તાજેતરમાં સુધારેલ રેકોર્ડ્સ</span></h2></div>
+          <div id="recentUpdatedList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAMILIES & MEMBERS -->
+    <section id="view-families" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">👨‍👩‍👧‍👦 <span data-i18n="familyManagement">પરિવાર અને સભ્યો</span></h2>
+            <small style="color:var(--text-muted);" data-i18n="clickNameHint">સભ્યની બધી વિગત જોવા માટે તેના નામ પર ક્લિક કરો.</small>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="quickFamilyFilter" class="form-control" style="width:240px;" data-i18n-placeholder="searchFamilyPlaceholder" placeholder="પરિવાર ID કે નામ દ્વારા શોધો..." oninput="renderFamiliesView()" />
+            <button type="button" class="btn btn-primary" onclick="openFamilyModal()">+ <span data-i18n="btnAddFamily">નવો પરિવાર ઉમેરો</span></button>
+          </div>
+        </div>
+
+        <div class="pill-tabs" id="familyStatusPills">
+          <button type="button" class="pill-btn active" data-status="all" onclick="setFamilyStatusFilter('all')" data-i18n="statusFilterLiving">બધા જીવિત સભ્યો</button>
+          <button type="button" class="pill-btn" data-status="active" onclick="setFamilyStatusFilter('active')" data-i18n="statusActive">ગામમાં હાજર (Active)</button>
+          <button type="button" class="pill-btn" data-status="migrated" onclick="setFamilyStatusFilter('migrated')" data-i18n="statusMigrated">બહારગામ ગયેલ (Out of Town)</button>
+          <button type="button" class="pill-btn" onclick="switchTab('death')">🕯️ <span data-i18n="viewDeathSectionBtn">મૃત્યુ વિભાગ જુઓ</span></button>
+        </div>
+
+        <div id="familiesListContainer"></div>
+      </div>
+    </section>
+
+    <!-- MISSING / PENDING FIELDS TRACKER + SEARCH BOX -->
+    <section id="view-missing" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📋 <span data-i18n="missingTitle">બાકી માહિતી શોધો અને સીધી ભરો (Pending Fields)</span></h2>
+            <small style="color:var(--text-muted);" data-i18n="missingDesc">કોઈપણ ફીલ્ડ પસંદ કરો — જેટલા લોકોની એ માહિતી ભરવાની બાકી હશે તેના નામ અને સંખ્યા તરત દેખાશે, અને તમે અહીંથી જ સીધી માહિતી ભરીને સાચવી શકશો.</small>
+          </div>
+          <button type="button" class="btn btn-accent btn-sm" id="btnExportMissingPdf" onclick="exportMissingListToPdf()">📄 <span data-i18n="btnPrintMissingList">બાકી લોકોની PDF / પ્રિન્ટ</span></button>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:16px;">
+          <div class="form-group">
+            <label data-i18n="selectFieldToCheck">૧. કયું ફીલ્ડ તપાસવું છે તે પસંદ કરો *</label>
+            <select id="missingFieldSelect" class="form-control" onchange="renderMissingFieldsView()"></select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="missingScopeFilter">૨. કોને તપાસવા છે?</label>
+            <select id="missingStatusScope" class="form-control" onchange="renderMissingFieldsView()">
+              <option value="living" data-i18n="statusLivingAll">બધા જીવિત (હાજર + બહારગામ)</option>
+              <option value="active" data-i18n="statusActive">માત્ર ગામમાં હાજર (Active)</option>
+              <option value="migrated" data-i18n="statusMigrated">માત્ર બહારગામ ગયેલ (Out of Town)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="missingSearchLabel">૩. નામ કે પરિવાર ID શોધો</label>
+            <input type="text" id="missingSearchInput" class="form-control" data-i18n-placeholder="missingSearchPlaceholder" placeholder="નામ, અટક કે પરિવાર ID લખો..." oninput="renderMissingFieldsView()" />
+          </div>
+        </div>
+
+        <div class="summary-banner" id="missingSummaryBanner"></div>
+        <div class="table-wrap" id="missingListContainer"></div>
+      </div>
+    </section>
+
+    <!-- DEATH SECTION -->
+    <section id="view-death" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🕯️ <span data-i18n="deathSectionTitle">મૃત્યુ વિભાગ (મૃત્યુ પામેલા સભ્યો)</span></h2>
+            <small style="color:var(--text-muted);" data-i18n="deathSectionDesc">જે સભ્યની સ્થિતિ "મૃત્યુ પામેલ" રાખવામાં આવે તેનું નામ પરિવારમાંથી આપમેળે નીકળીને અહીં આવી જાય છે, અને સામાન્ય બધા નામોની પ્રિન્ટમાં આવતું નથી.</small>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportDeathSectionToPdf()">📄 <span data-i18n="btnPrintDeathList">મૃત્યુ રજીસ્ટર PDF / પ્રિન્ટ</span></button>
+        </div>
+        <div class="table-wrap" id="deathSectionContainer"></div>
+      </div>
+    </section>
+
+    <!-- CUSTOM FIELDS -->
+    <section id="view-customFields" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">⚙️ <span data-i18n="customFieldsTitle">નવા ફીલ્ડ ઉમેરો (Custom Fields)</span></h2>
+          <button type="button" class="btn btn-primary" onclick="openCustomFieldModal()">+ <span data-i18n="btnAddField">નવું ફીલ્ડ ઉમેરો</span></button>
+        </div>
+        <p style="color:var(--text-muted); font-size:0.92rem; margin-top:0;" data-i18n="customFieldsDesc">તમારી જરૂરિયાત મુજબ અહીં નવા ફીલ્ડ બનાવો (જેમ કે: આધાર નંબર, રેશનકાર્ડ નંબર, ગામ, સરનામું, સગર્ભા સ્થિતિ, રસીકરણ વગેરે). અહીં ઉમેરેલા દરેક ફીલ્ડ ફોર્મ, શોધ અને PDF/પ્રિન્ટમાં આવી જશે.</p>
+        <div class="table-wrap" id="customFieldsTableContainer"></div>
+      </div>
+    </section>
+
+    <!-- SEARCH & AGE GROUP FILTER -->
+    <section id="view-search" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🔍 <span data-i18n="advancedSearch">શોધો અને ઉંમર જૂથ ફિલ્ટર</span></h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetSearchFilters()" data-i18n="btnReset">ફિલ્ટર સાફ કરો</button>
+            <button type="button" class="btn btn-accent btn-sm" onclick="exportSearchResultsToPdf()">📄 <span data-i18n="exportSearchPdf">પરિણામોની PDF / પ્રિન્ટ બનાવો</span></button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group"><label data-i18n="searchKeyword">નામ, અટક, પિતાનું નામ, મોબાઇલ કે ID શોધો</label><input type="text" id="srchKeyword" class="form-control" oninput="runSearch()" /></div>
+          <div class="form-group">
+            <label data-i18n="memberStatus">સભ્યની સ્થિતિ (Status)</label>
+            <select id="srchStatus" class="form-control" onchange="runSearch()">
+              <option value="living" data-i18n="statusLivingAll">બધા જીવિત (હાજર + બહારગામ)</option>
+              <option value="active" data-i18n="statusActive">માત્ર ગામમાં હાજર (Active)</option>
+              <option value="migrated" data-i18n="statusMigrated">માત્ર બહારગામ ગયેલ (Out of Town)</option>
+              <option value="deceased" data-i18n="statusDeceased">માત્ર મૃત્યુ પામેલ (મૃત્યુ વિભાગ)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="gender">જાતિ (પુરુષ / સ્ત્રી)</label>
+            <select id="srchGender" class="form-control" onchange="runSearch()">
+              <option value="" data-i18n="all">બધા</option>
+              <option value="Male" data-i18n="male">પુરુષ (Male)</option>
+              <option value="Female" data-i18n="female">સ્ત્રી (Female)</option>
+              <option value="Other" data-i18n="other">અન્ય (Other)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="ageGroupPreset">ચોક્કસ ઉંમર જૂથ પસંદ કરો</label>
+            <select id="srchAgeGroup" class="form-control" onchange="onAgeGroupPresetChange()">
+              <option value="" data-i18n="allAges">બધી ઉંમર (All Ages)</option>
+              <option value="0-1" data-i18n="ag0_1">૦ થી ૧ વર્ષ (નવજાત બાળક)</option>
+              <option value="0-5" data-i18n="ag0_5">૦ થી ૫ વર્ષ (નાના બાળકો)</option>
+              <option value="6-14" data-i18n="ag6_14">૬ થી ૧૪ વર્ષ (શાળાના બાળકો)</option>
+              <option value="15-19" data-i18n="ag15_19">૧૫ થી ૧૯ વર્ષ (કિશોર)</option>
+              <option value="15-49" data-i18n="ag15_49">૧૫ થી ૪૯ વર્ષ (પ્રજનન / સગર્ભા વય)</option>
+              <option value="18-45" data-i18n="ag18_45">૧૮ થી ૪૫ વર્ષ (યુવાન)</option>
+              <option value="46-59" data-i18n="ag46_59">૪૬ થી ૫૯ વર્ષ (મધ્યમ વય)</option>
+              <option value="60+" data-i18n="ag60plus">૬૦+ વર્ષ (વરિષ્ઠ નાગરિક)</option>
+              <option value="custom" data-i18n="agCustom">બે નંબર વચ્ચે ઉંમર (નીચે લખો)</option>
+            </select>
+          </div>
+          <div class="form-group"><label data-i18n="ageMin">ઓછામાં ઓછી ઉંમર (થી)</label><input type="number" id="srchAgeMin" class="form-control" min="0" max="125" placeholder="દા.ત. 18" oninput="onManualAgeRangeInput()" /></div>
+          <div class="form-group"><label data-i18n="ageMax">વધુમાં વધુ ઉંમર (સુધી)</label><input type="number" id="srchAgeMax" class="form-control" min="0" max="125" placeholder="દા.ત. 45" oninput="onManualAgeRangeInput()" /></div>
+          <div class="form-group"><label data-i18n="filterFamily">પરિવાર મુજબ</label><select id="srchFamily" class="form-control" onchange="runSearch()"></select></div>
+          <div class="form-group"><label data-i18n="filterCustomField">કસ્ટમ ફીલ્ડ મુજબ</label><select id="srchCustomField" class="form-control" onchange="runSearch()"></select></div>
+          <div class="form-group"><label data-i18n="filterCustomValue">કસ્ટમ ફીલ્ડની માહિતી</label><input type="text" id="srchCustomVal" class="form-control" oninput="runSearch()" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="searchResultsHeading">પરિણામો (0)</h2>
+            <small style="color:var(--text-muted);" data-i18n="clickNameHint">સભ્યની બધી વિગત જોવા માટે તેના નામ પર ક્લિક કરો.</small>
+          </div>
+          <div id="searchGenderSummary" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+        </div>
+        <div class="table-wrap" id="searchResultsContainer"></div>
+      </div>
+    </section>
+
+    <!-- PDF & PRINT GENERATOR -->
+    <section id="view-pdf" class="view-section">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">📄 <span data-i18n="pdfGeneratorTitle">PDF અને પ્રિન્ટ રિપોર્ટ</span></h2></div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label data-i18n="pdfScope">૧. કયો ડેટા લેવો છે?</label>
+            <select id="pdfScope" class="form-control" onchange="onPdfScopeChange()">
+              <option value="all" data-i18n="scopeAll">બધા પરિવારો અને જીવિત સભ્યો (મૃત્યુ વિના)</option>
+              <option value="activeOnly" data-i18n="scopeActiveOnly">માત્ર ગામમાં હાજર સભ્યો (Active)</option>
+              <option value="migratedOnly" data-i18n="scopeMigratedOnly">માત્ર બહારગામ ગયેલ સભ્યો (Out of Town)</option>
+              <option value="deceasedOnly" data-i18n="scopeDeceasedOnly">માત્ર મૃત્યુ વિભાગ (મૃત્યુ પામેલ સભ્યો)</option>
+              <option value="family" data-i18n="scopeFamily">પસંદ કરેલ એક પરિવાર (જીવિત સભ્યો)</option>
+              <option value="members" data-i18n="scopeMembers">પસંદ કરેલા સભ્યો</option>
+              <option value="search" data-i18n="scopeSearch">વર્તમાન શોધ / બાકી યાદી પરિણામો</option>
+            </select>
+          </div>
+          <div class="form-group" id="pdfFamilyPickWrap" style="display:none;"><label data-i18n="selectFamily">પરિવાર પસંદ કરો</label><select id="pdfFamilyPick" class="form-control"></select></div>
+          <div class="form-group full" id="pdfMembersPickWrap" style="display:none;"><label data-i18n="selectMembers">સભ્યો પસંદ કરો</label><div class="checkbox-grid" id="pdfMembersCheckboxes"></div></div>
+        </div>
+
+        <div style="margin-top:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <label style="font-weight:700; font-size:0.92rem; color:var(--primary);" data-i18n="pdfFamilyRowSection">
+              ૨-A. પરિવારની બધા માટે સરખી વિગત (પરિવારના નામો શરૂ થાય તે પહેલાં એક જ હરોળમાં લખાશે)
+            </label>
+          </div>
+          <div class="checkbox-grid" id="pdfFamilyHeaderFieldsGrid"></div>
+        </div>
+
+        <div style="margin-top:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <label style="font-weight:700; font-size:0.92rem; color:var(--primary);">
+              <span data-i18n="pdfSelectColumns">૨-B. દરેક સભ્યના અલગ કોલમ પસંદ કરો</span> (<span id="selectedColsCountBadge">0</span>)
+            </label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <label class="checkbox-label" style="margin-right:8px;">
+                <input type="checkbox" id="pdfIncludeSerial" checked onchange="updateSelectedColsCount()" />
+                <span data-i18n="includeSerialNo">ક્રમ નં. (No.)</span>
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="togglePdfCols(true)" data-i18n="selectAll">બધું પસંદ કરો</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="togglePdfCols(false)" data-i18n="clearAll">બધું દૂર કરો</button>
+            </div>
+          </div>
+          <div class="checkbox-grid" id="pdfColumnsGrid"></div>
+        </div>
+
+        <div class="form-grid" style="margin-top:18px;">
+          <div class="section-divider" data-i18n="pdfLayoutControls">૩. પેજની દિશા (ઊભું/આડું), હરોળ અને જગ્યાનું સેટિંગ</div>
+          <div class="form-group">
+            <label data-i18n="pdfOrientation">પેજની દિશા (Horizontal / Vertical)</label>
+            <select id="pdfOrientation" class="form-control" onchange="onOrientationChanged()">
+              <option value="portrait" data-i18n="portrait">ઊભું પેજ (Vertical / Portrait)</option>
+              <option value="landscape" data-i18n="landscape">આડું પેજ (Horizontal / Landscape)</option>
+            </select>
+          </div>
+          <div class="form-group"><label data-i18n="pdfRowsPerPage">PDF માં એક પેજ દીઠ હરોળ (Rows Per Page)</label><input type="number" id="pdfRowsPerPage" class="form-control" min="4" max="50" value="18" /></div>
+          <div class="form-group"><label data-i18n="pdfBlankBetweenFamilies">બે પરિવાર વચ્ચે ખાલી હરોળ (૦ થી ૨૦)</label><input type="number" id="pdfBlankBetween" class="form-control" min="0" max="20" value="1" /></div>
+          <div class="form-group"><label data-i18n="pdfBlankBetweenRecords">દરેક સભ્ય વચ્ચે ખાલી હરોળ (૦ થી ૫)</label><input type="number" id="pdfBlankRecords" class="form-control" min="0" max="5" value="0" /></div>
+          <div class="form-group"><label data-i18n="pdfRowHeight">હરોળની ઊંચાઈ (px)</label><input type="number" id="pdfRowHeight" class="form-control" min="18" max="60" value="25" /></div>
+          <div class="form-group"><label data-i18n="pdfFontSize">અક્ષરની સાઇઝ (px)</label><input type="number" id="pdfFontSize" class="form-control" min="8" max="16" value="11" /></div>
+          <div class="form-group">
+            <label data-i18n="pdfMargins">પેજની બાજુની જગ્યા (mm: ઉપર, બાજુ)</label>
+            <div style="display:flex; gap:8px;">
+              <input type="number" id="pdfMarginTop" class="form-control" min="5" max="30" value="10" />
+              <input type="number" id="pdfMarginSide" class="form-control" min="5" max="30" value="8" />
+            </div>
+          </div>
+          <div class="form-group"><label data-i18n="pdfTitle">રિપોર્ટનું મથાળું (Title)</label><input type="text" id="pdfReportTitle" class="form-control" value="આશાકેર પરિવાર રજીસ્ટર રિપોર્ટ" /></div>
+          <div class="form-group"><label data-i18n="pdfLanguage">રિપોર્ટની ભાષા</label><select id="pdfLanguage" class="form-control"><option value="gu">ગુજરાતી</option><option value="en">English</option></select></div>
+          <div class="form-group"><label data-i18n="autoFitLabel">ઓટો-ફિટ સેટિંગ</label><label class="checkbox-label" style="padding:10px 0;"><input type="checkbox" id="pdfAutoFitCols" checked /><span data-i18n="autoFitColsText">બધા કોલમ પેજમાં બરાબર ફિટ કરો</span></label></div>
+        </div>
+
+        <div style="margin-top:20px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btnDownloadPdf" onclick="generatePdfReport()">⬇ <span data-i18n="btnDownloadPdf">PDF ડાઉનલોડ કરો</span></button>
+          <button type="button" class="btn btn-accent" onclick="openPrintPreview()">🖨 <span data-i18n="btnPrintPreview">પ્રિન્ટ પૂર્વાવલોકન / સીધું પ્રિન્ટ કરો</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BACKUP & SECURITY -->
+    <section id="view-backup" class="view-section">
+      <div class="notice-box">
+        <strong data-i18n="securityTitle">મહત્વપૂર્ણ સુરક્ષા સૂચના:</strong>
+        <span data-i18n="securityNotice">આ એપ્લિકેશન બ્રાઉઝર IndexedDB માં ઓફલાઇન ડેટા સાચવે છે, જે એન્ક્રિપ્ટેડ મેડિકલ સ્ટોરેજ નથી. વાસ્તવિક ઉપયોગ પહેલાં લોગિન, એન્ક્રિપ્શન અને હેલ્થકેર ગોપનીયતા નિયમોનું પાલન જરૂરી છે. નિયમિત JSON બેકઅપ ડાઉનલોડ કરતા રહેવું.</span>
+      </div>
+      <div class="form-grid">
+        <div class="card">
+          <h2 class="card-title">⬇ <span data-i18n="exportBackupTitle">ડેટા બેકઅપ ડાઉનલોડ (JSON)</span></h2>
+          <p style="font-size:0.9rem; color:var(--text-muted);" data-i18n="exportBackupDesc">તમારા બધા પરિવારો, સભ્યો અને કસ્ટમ ફીલ્ડ્સની સુરક્ષિત ફાઇલ ડાઉનલોડ કરો.</p>
+          <button type="button" class="btn btn-primary" onclick="exportDatabaseBackup()" data-i18n="btnExportJson">JSON બેકઅપ ડાઉનલોડ કરો</button>
+        </div>
+        <div class="card">
+          <h2 class="card-title">⬆ <span data-i18n="importBackupTitle">બેકઅપ પાછો લાવો (Restore JSON)</span></h2>
+          <p style="font-size:0.9rem; color:var(--text-muted);" data-i18n="importBackupDesc">પહેલાં ડાઉનલોડ કરેલી JSON ફાઇલમાંથી બધો ડેટા પાછો ઉમેરો.</p>
+          <input type="file" id="jsonImportInput" accept=".json" style="display:none;" onchange="importDatabaseBackup(event)" />
+          <button type="button" class="btn btn-accent" onclick="document.getElementById('jsonImportInput').click()" data-i18n="btnImportJson">JSON ફાઇલ પસંદ કરો</button>
+        </div>
+        <div class="card">
+          <h2 class="card-title">🗑️ <span data-i18n="demoDataTitle">ડેટા રીસેટ / નમૂના ડેટા</span></h2>
+          <p style="font-size:0.9rem; color:var(--text-muted);" data-i18n="demoDataDesc">શીખવા માટે નમૂનાનો ડેટા લોડ કરો અથવા બધો ડેટા સાફ કરો.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" onclick="loadSampleData(true)" data-i18n="btnReloadDemo">નમૂના ડેટા લોડ કરો</button>
+            <button type="button" class="btn btn-danger" onclick="clearAllDatabase()" data-i18n="btnClearDb">બધો ડેટા કાઢી નાખો</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FAMILY MODAL -->
+  <div class="modal-backdrop" id="familyModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="familyModalTitle">નવો પરિવાર ઉમેરો</h2>
+        <button type="button" class="modal-close" onclick="closeModal('familyModal')">&times;</button>
+      </div>
+      <form id="familyForm" onsubmit="saveFamilyForm(event)">
+        <input type="hidden" id="famEditId" />
+        <div class="form-grid">
+          <div class="form-group"><label data-i18n="familyId">પરિવાર ID</label><input type="text" id="famIdDisplay" class="form-control" readonly /></div>
+          <div class="form-group"><label><span data-i18n="familyHeadName">પરિવારના વડા / મુખ્ય વ્યક્તિનું નામ</span> *</label><input type="text" id="famHeadName" class="form-control" required oninput="markFamHeadEdited()" /></div>
+          <div class="section-divider" id="famCustomDivider" style="display:none;" data-i18n="customFieldsSection">તમારા બનાવેલા કસ્ટમ ફીલ્ડ્સ</div>
+          <div id="famCustomFieldsContainer" class="form-grid full" style="grid-column:1/-1;"></div>
+
+          <div id="famFirstMemberSection" class="form-grid full" style="grid-column:1/-1;">
+            <div class="section-divider" data-i18n="firstMemberSectionTitle">પ્રથમ વ્યક્તિ (મુખ્ય સભ્ય) ની વિગત — પરિવારમાં આપમેળે ઉમેરાશે</div>
+            <div class="form-group"><label><span data-i18n="surname">અટક (Surname)</span> *</label><input type="text" id="famFirstSurname" class="form-control" oninput="onFirstMemberNameInput()" /></div>
+            <div class="form-group"><label><span data-i18n="firstName">નામ (Name)</span> *</label><input type="text" id="famFirstName" class="form-control" oninput="onFirstMemberNameInput()" /></div>
+            <div class="form-group"><label data-i18n="fatherName">પિતા / પતિનું નામ (Father Name)</label><input type="text" id="famFirstFatherName" class="form-control" oninput="onFirstMemberNameInput()" /></div>
+            <div class="form-group">
+              <label><span data-i18n="gender">જાતિ (પુરુષ / સ્ત્રી)</span> *</label>
+              <select id="famFirstGender" class="form-control">
+                <option value="">-- પસંદ કરો --</option>
+                <option value="Male" data-i18n="male">પુરુષ (Male)</option>
+                <option value="Female" data-i18n="female">સ્ત્રી (Female)</option>
+                <option value="Other" data-i18n="other">અન્ય (Other)</option>
+              </select>
+            </div>
+            <div class="form-group"><label data-i18n="mobileNumber">મોબાઇલ નંબર (Mobile No.)</label><input type="tel" id="famFirstMobile" class="form-control" /></div>
+            <div class="form-group"><label data-i18n="birthDate">જન્મ તારીખ (Birth Date)</label><input type="date" id="famFirstBirthDate" class="form-control" oninput="syncFirstMemAgeFromBirthDate()" /></div>
+            <div class="form-group"><label data-i18n="age">ઉંમર (જન્મ તારીખથી આપમેળે અથવા જાતે લખો)</label><input type="number" id="famFirstAge" class="form-control" min="0" max="125" placeholder="દા.ત. 35" /></div>
+            <div class="section-divider" id="famFirstMemCustomDivider" style="display:none;" data-i18n="firstMemberCustomFields">પ્રથમ સભ્યના કસ્ટમ ફીલ્ડ્સ</div>
+            <div id="famFirstMemCustomContainer" class="form-grid full" style="grid-column:1/-1;"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('familyModal')" data-i18n="cancel">રદ કરો</button>
+          <button type="submit" class="btn btn-primary" data-i18n="saveFamily">પરિવાર સાચવો</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SPLIT FAMILY MODAL -->
+  <div class="modal-backdrop" id="splitFamilyModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>✂️ <span data-i18n="splitFamilyTitle">પરિવાર અલગ કરો (Split Family)</span></h2>
+        <button type="button" class="modal-close" onclick="closeModal('splitFamilyModal')">&times;</button>
+      </div>
+      <form id="splitFamilyForm" onsubmit="confirmSplitFamily(event)">
+        <input type="hidden" id="splitSourceFamilyId" />
+        <p id="splitSourceInfo" style="margin-top:0; font-size:0.92rem; color:var(--text-muted);"></p>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label style="font-weight:700; color:var(--primary);" data-i18n="splitSelectMembersLabel">૧. નવા પરિવારમાં કયા સભ્યોને અલગ કરવા છે તે પસંદ કરો *</label>
+          <div class="checkbox-grid" id="splitMembersList"></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label data-i18n="newFamilyIdLabel">નવો પરિવાર ID</label><input type="text" id="splitNewFamilyId" class="form-control" readonly /></div>
+          <div class="form-group"><label><span data-i18n="newFamilyHeadLabel">નવા પરિવારના વડા / મુખ્ય વ્યક્તિનું નામ</span> *</label><input type="text" id="splitNewHeadName" class="form-control" required oninput="markSplitHeadEdited()" /></div>
+          <div class="section-divider" id="splitCustomDivider" style="display:none;" data-i18n="customFieldsSection">તમારા બનાવેલા કસ્ટમ ફીલ્ડ્સ</div>
+          <div id="splitCustomFieldsContainer" class="form-grid full" style="grid-column:1/-1;"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('splitFamilyModal')" data-i18n="cancel">રદ કરો</button>
+          <button type="submit" class="btn btn-primary" data-i18n="btnCreateSplitFamily">નવો અલગ પરિવાર બનાવો</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FAMILY VIEW MODAL -->
+  <div class="modal-backdrop" id="familyViewModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="familyViewTitle">પરિવારની વિગત</h2>
+        <button type="button" class="modal-close" onclick="closeModal('familyViewModal')">&times;</button>
+      </div>
+      <div id="familyViewBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('familyViewModal')" data-i18n="close">બંધ કરો</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEMBER MODAL -->
+  <div class="modal-backdrop" id="memberModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="memberModalTitle">સભ્ય ઉમેરો</h2>
+        <button type="button" class="modal-close" onclick="closeModal('memberModal')">&times;</button>
+      </div>
+      <form id="memberForm" onsubmit="saveMemberForm(event)">
+        <input type="hidden" id="memEditId" />
+        <div class="form-grid">
+          <div class="form-group"><label data-i18n="memberId">સભ્ય ID</label><input type="text" id="memIdDisplay" class="form-control" readonly /></div>
+          <div class="form-group"><label><span data-i18n="selectFamily">પરિવાર</span> *</label><select id="memFamilyId" class="form-control" required></select></div>
+
+          <div class="section-divider" data-i18n="basicMemberInfo">મૂળભૂત માહિતી</div>
+          <div class="form-group"><label><span data-i18n="surname">અટક (Surname)</span> *</label><input type="text" id="memSurname" class="form-control" required /></div>
+          <div class="form-group"><label><span data-i18n="firstName">નામ (Name)</span> *</label><input type="text" id="memFirstName" class="form-control" required /></div>
+          <div class="form-group"><label data-i18n="fatherName">પિતા / પતિનું નામ (Father Name)</label><input type="text" id="memFatherName" class="form-control" /></div>
+          <div class="form-group">
+            <label><span data-i18n="gender">જાતિ (પુરુષ / સ્ત્રી)</span> *</label>
+            <select id="memGender" class="form-control" required>
+              <option value="">-- પસંદ કરો --</option>
+              <option value="Male" data-i18n="male">પુરુષ (Male)</option>
+              <option value="Female" data-i18n="female">સ્ત્રી (Female)</option>
+              <option value="Other" data-i18n="other">અન્ય (Other)</option>
+            </select>
+          </div>
+          <div class="form-group"><label data-i18n="mobileNumber">મોબાઇલ નંબર (Mobile No.)</label><input type="tel" id="memMobile" class="form-control" /></div>
+          <div class="form-group"><label data-i18n="birthDate">જન્મ તારીખ (Birth Date)</label><input type="date" id="memBirthDate" class="form-control" oninput="syncAgeFromBirthDate()" /></div>
+          <div class="form-group"><label data-i18n="age">ઉંમર (જન્મ તારીખથી આપમેળે અથવા જાતે લખો)</label><input type="number" id="memAge" class="form-control" min="0" max="125" placeholder="દા.ત. 35" /></div>
+
+          <div class="section-divider" data-i18n="statusSection">સ્થિતિ (હાજર / મૃત્યુ પામેલ / બહારગામ)</div>
+          <div class="form-group">
+            <label><span data-i18n="memberStatus">સભ્યની સ્થિતિ</span> *</label>
+            <select id="memStatus" class="form-control" onchange="onMemberStatusChange()">
+              <option value="active" data-i18n="statusActive">ગામમાં હાજર (Active)</option>
+              <option value="deceased" data-i18n="statusDeceased">મૃત્યુ પામેલ (Deceased)</option>
+              <option value="migrated" data-i18n="statusMigrated">ગામ છોડીને બહારગામ ગયેલ</option>
+            </select>
+          </div>
+          <div class="form-group" id="memDeathDateWrap" style="display:none;"><label><span data-i18n="deathDate">મૃત્યુ તારીખ (Death Date)</span></label><input type="date" id="memDeathDate" class="form-control" oninput="syncAgeFromBirthDate()" /></div>
+          <div class="form-group" id="memOutNoteWrap" style="display:none;"><label data-i18n="outOfTownNote">બહારગામ સ્થળ / નોંધ (વૈકલ્પિક)</label><input type="text" id="memOutNote" class="form-control" placeholder="દા.ત. અમદાવાદ, સુરત..." /></div>
+
+          <div class="section-divider" id="memCustomDivider" style="display:none;" data-i18n="customFieldsSection">તમારા બનાવેલા કસ્ટમ ફીલ્ડ્સ</div>
+          <div id="memCustomFieldsContainer" class="form-grid full" style="grid-column:1/-1;"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('memberModal')" data-i18n="cancel">રદ કરો</button>
+          <button type="submit" class="btn btn-primary" data-i18n="saveMember">સભ્ય સાચવો</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MEMBER FULL DETAILS MODAL -->
+  <div class="modal-backdrop" id="memberViewModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="memberViewTitle">સભ્યની પૂરી વિગત</h2>
+        <button type="button" class="modal-close" onclick="closeModal('memberViewModal')">&times;</button>
+      </div>
+      <div id="memberViewBody"></div>
+      <div class="modal-footer" id="memberViewFooter">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('memberViewModal')" data-i18n="close">બંધ કરો</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM FIELD MODAL -->
+  <div class="modal-backdrop" id="customFieldModal">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-header">
+        <h2 id="customFieldModalTitle">નવું કસ્ટમ ફીલ્ડ ઉમેરો</h2>
+        <button type="button" class="modal-close" onclick="closeModal('customFieldModal')">&times;</button>
+      </div>
+      <form id="customFieldForm" onsubmit="saveCustomFieldForm(event)">
+        <input type="hidden" id="cfEditId" />
+        <div class="form-grid">
+          <div class="form-group full"><label><span data-i18n="fieldName">ફીલ્ડનું નામ</span> *</label><input type="text" id="cfName" class="form-control" required placeholder="દા.ત. આધાર નંબર, ગામ, રેશનકાર્ડ નંબર..." /></div>
+          <div class="form-group">
+            <label><span data-i18n="fieldType">ફીલ્ડનો પ્રકાર</span> *</label>
+            <select id="cfType" class="form-control" onchange="toggleCfOptions()">
+              <option value="short_text" data-i18n="typeShortText">ટૂંકું લખાણ (Short Text)</option>
+              <option value="long_text" data-i18n="typeLongText">લાંબુ લખાણ (Long Text)</option>
+              <option value="number" data-i18n="typeNumber">નંબર (Number)</option>
+              <option value="date" data-i18n="typeDate">તારીખ (Date)</option>
+              <option value="yes_no" data-i18n="typeYesNo">હા / ના (Yes/No)</option>
+              <option value="dropdown" data-i18n="typeDropdown">પસંદગી લિસ્ટ (Dropdown)</option>
+              <option value="checkbox" data-i18n="typeCheckbox">ટિક બોક્સ (Checkbox)</option>
+              <option value="mobile" data-i18n="typeMobile">મોબાઇલ નંબર (Mobile)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label><span data-i18n="fieldScope">કોને લાગુ પડે છે</span> *</label>
+            <select id="cfScope" class="form-control">
+              <option value="member" data-i18n="scopeIndividualMember">દરેક સભ્ય માટે</option>
+              <option value="family" data-i18n="scopeEntireFamily">આખા પરિવાર માટે</option>
+            </select>
+          </div>
+          <div class="form-group full" id="cfOptionsWrap" style="display:none;"><label data-i18n="dropdownOptions">વિકલ્પો લખો (અલ્પવિરામથી અલગ કરો)</label><input type="text" id="cfOptions" class="form-control" placeholder="દા.ત. હા, ના, બાકી છે" /></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('customFieldModal')" data-i18n="cancel">રદ કરો</button>
+          <button type="submit" class="btn btn-primary" data-i18n="saveField">ફીલ્ડ સાચવો</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PRINT PREVIEW MODAL -->
+  <div class="modal-backdrop" id="printPreviewModal">
+    <div class="modal" style="max-width:1160px;">
+      <div class="modal-header no-print">
+        <h2 data-i18n="btnPrintPreview">પ્રિન્ટ પૂર્વાવલોકન</h2>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnPreviewPortrait" onclick="setPreviewOrientation('portrait')">📄 <span data-i18n="portraitShort">ઊભું (Vertical)</span></button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnPreviewLandscape" onclick="setPreviewOrientation('landscape')">📃 <span data-i18n="landscapeShort">આડું (Horizontal)</span></button>
+          <button type="button" class="modal-close" onclick="closeModal('printPreviewModal')">&times;</button>
+        </div>
+      </div>
+      <div id="printPreviewContent"></div>
+      <div class="modal-footer no-print">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('printPreviewModal')" data-i18n="close">બંધ કરો</button>
+        <button type="button" class="btn btn-primary" onclick="triggerPrintNow()">🖨 <span data-i18n="printNow">હમણાં પ્રિન્ટ કરો / Save PDF</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pdfStagingContainer"></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    /* =========================================================
+       1. LANGUAGE / i18n
+    ========================================================= */
+    const TRANSLATIONS = {
+      gu: {
+        appName: "આશાકેર (AshaCare)",
+        appSubtitle: "પરિવાર માહિતી વ્યવસ્થાપન પ્રણાલી",
+        welcomeTitle: "નમસ્તે! આશાકેર ડિજિટલ રજીસ્ટરમાં સ્વાગત છે",
+        welcomeSub: "તમારા ગામના પરિવારો, સભ્યો, બાકી માહિતી અને PDF રિપોર્ટ એક જ જગ્યાએ સરળતાથી સાચવો.",
+        navDashboard: "ડેશબોર્ડ",
+        navFamilies: "પરિવાર અને સભ્યો",
+        navMissing: "બાકી માહિતી",
+        navDeathSection: "મૃત્યુ વિભાગ",
+        navCustomFields: "નવા ફીલ્ડ ઉમેરો",
+        navSearch: "શોધો અને ઉંમર ફિલ્ટર",
+        navPdf: "PDF અને પ્રિન્ટ",
+        navBackup: "બેકઅપ અને સુરક્ષા",
+        quickActions: "ઝડપી ક્રિયાઓ",
+        btnAddFamily: "નવો પરિવાર ઉમેરો",
+        btnAddMember: "સભ્ય ઉમેરો",
+        btnCheckMissing: "બાકી માહિતી ભરો",
+        btnAddField: "નવું ફીલ્ડ ઉમેરો",
+        btnSearchRecords: "ઉંમર / માહિતી શોધો",
+        btnGeneratePdf: "PDF / પ્રિન્ટ બનાવો",
+        totalFamilies: "કુલ પરિવારો",
+        totalActiveMembers: "ગામમાં હાજર સભ્યો",
+        totalMales: "પુરુષ (ગામમાં હાજર)",
+        totalFemales: "સ્ત્રી (ગામમાં હાજર)",
+        totalDeceased: "મૃત્યુ વિભાગ (મૃત્યુ પામેલ)",
+        totalMigrated: "બહારગામ ગયેલ",
+        recentFamilies: "તાજેતરમાં ઉમેરાયેલા પરિવારો",
+        recentUpdated: "તાજેતરમાં સુધારેલ રેકોર્ડ્સ",
+        familyManagement: "પરિવાર અને સભ્યો",
+        clickNameHint: "સભ્યની બધી વિગત જોવા માટે તેના નામ પર ક્લિક કરો.",
+        searchFamilyPlaceholder: "પરિવાર ID કે નામ દ્વારા શોધો...",
+        statusFilterLiving: "બધા જીવિત સભ્યો",
+        viewDeathSectionBtn: "મૃત્યુ વિભાગ જુઓ",
+        firstMemberSectionTitle: "પ્રથમ વ્યક્તિ (મુખ્ય સભ્ય) ની વિગત — પરિવારમાં આપમેળે ઉમેરાશે",
+        firstMemberCustomFields: "પ્રથમ સભ્યના કસ્ટમ ફીલ્ડ્સ",
+        mainMobileLabel: "મુખ્ય સભ્યનો મોબાઇલ",
+        missingTitle: "બાકી માહિતી શોધો અને સીધી ભરો (Pending Fields)",
+        missingDesc: "કોઈપણ ફીલ્ડ પસંદ કરો — જેટલા લોકોની એ માહિતી ભરવાની બાકી હશે તેના નામ અને સંખ્યા તરત દેખાશે, અને તમે અહીંથી જ સીધી માહિતી ભરીને સાચવી શકશો.",
+        selectFieldToCheck: "૧. કયું ફીલ્ડ તપાસવું છે તે પસંદ કરો *",
+        missingScopeFilter: "૨. કોને તપાસવા છે?",
+        missingSearchLabel: "૩. નામ કે પરિવાર ID શોધો",
+        missingSearchPlaceholder: "નામ, અટક કે પરિવાર ID લખો...",
+        btnPrintMissingList: "બાકી લોકોની PDF / પ્રિન્ટ",
+        quickFillCol: "અહીં સીધી માહિતી ભરો",
+        btnQuickSave: "સાચવો",
+        deathSectionTitle: "મૃત્યુ વિભાગ (મૃત્યુ પામેલા સભ્યો)",
+        deathSectionDesc: "જે સભ્યની સ્થિતિ \"મૃત્યુ પામેલ\" રાખવામાં આવે તેનું નામ પરિવારમાંથી આપમેળે નીકળીને અહીં આવી જાય છે, અને સામાન્ય બધા નામોની પ્રિન્ટમાં આવતું નથી.",
+        btnPrintDeathList: "મૃત્યુ રજીસ્ટર PDF / પ્રિન્ટ",
+        btnRestoreToFamily: "પરિવારમાં પાછા લાવો",
+        statusSection: "સ્થિતિ (હાજર / મૃત્યુ પામેલ / બહારગામ)",
+        memberStatus: "સભ્યની સ્થિતિ",
+        statusCol: "સ્થિતિ",
+        statusLivingAll: "બધા જીવિત (હાજર + બહારગામ)",
+        statusActive: "ગામમાં હાજર (Active)",
+        statusDeceased: "મૃત્યુ પામેલ (Deceased)",
+        statusMigrated: "ગામ છોડીને બહારગામ ગયેલ",
+        statusActiveShort: "હાજર",
+        statusDeceasedShort: "મૃત્યુ પામેલ",
+        statusMigratedShort: "બહારગામ",
+        deathDate: "મૃત્યુ તારીખ (Death Date)",
+        deathDateCol: "મૃત્યુ તારીખ",
+        outOfTownNote: "બહારગામ સ્થળ / નોંધ (વૈકલ્પિક)",
+        splitFamilyTitle: "પરિવાર અલગ કરો (Split Family)",
+        splitSelectMembersLabel: "૧. નવા પરિવારમાં કયા સભ્યોને અલગ કરવા છે તે પસંદ કરો *",
+        newFamilyIdLabel: "નવો પરિવાર ID",
+        newFamilyHeadLabel: "નવા પરિવારના વડા / મુખ્ય વ્યક્તિનું નામ",
+        btnCreateSplitFamily: "નવો અલગ પરિવાર બનાવો",
+        btnSplit: "અલગ કરો",
+        headBadge: "મુખ્ય",
+        customFieldsTitle: "નવા ફીલ્ડ ઉમેરો (Custom Fields)",
+        customFieldsDesc: "તમારી જરૂરિયાત મુજબ અહીં નવા ફીલ્ડ બનાવો (જેમ કે: આધાર નંબર, રેશનકાર્ડ નંબર, ગામ, સરનામું, સગર્ભા સ્થિતિ, રસીકરણ વગેરે). અહીં ઉમેરેલા દરેક ફીલ્ડ અલગ કોલમ તરીકે ફોર્મ, શોધ અને PDF/પ્રિન્ટમાં આવી જશે.",
+        advancedSearch: "શોધો અને ઉંમર જૂથ ફિલ્ટર",
+        btnReset: "ફિલ્ટર સાફ કરો",
+        exportSearchPdf: "પરિણામોની PDF / પ્રિન્ટ બનાવો",
+        searchKeyword: "નામ, અટક, પિતાનું નામ, મોબાઇલ કે ID શોધો",
+        filterFamily: "પરિવાર મુજબ",
+        ageGroupPreset: "ચોક્કસ ઉંમર જૂથ પસંદ કરો",
+        allAges: "બધી ઉંમર (All Ages)",
+        ag0_1: "૦ થી ૧ વર્ષ (નવજાત બાળક)",
+        ag0_5: "૦ થી ૫ વર્ષ (નાના બાળકો)",
+        ag6_14: "૬ થી ૧૪ વર્ષ (શાળાના બાળકો)",
+        ag15_19: "૧૫ થી ૧૯ વર્ષ (કિશોર)",
+        ag15_49: "૧૫ થી ૪૯ વર્ષ (પ્રજનન / સગર્ભા વય)",
+        ag18_45: "૧૮ થી ૪૫ વર્ષ (યુવાન)",
+        ag46_59: "૪૬ થી ૫૯ વર્ષ (મધ્યમ વય)",
+        ag60plus: "૬૦+ વર્ષ (વરિષ્ઠ નાગરિક)",
+        agCustom: "બે નંબર વચ્ચે ઉંમર (નીચે લખો)",
+        ageMin: "ઓછામાં ઓછી ઉંમર (થી)",
+        ageMax: "વધુમાં વધુ ઉંમર (સુધી)",
+        filterCustomField: "કસ્ટમ ફીલ્ડ મુજબ",
+        filterCustomValue: "કસ્ટમ ફીલ્ડની માહિતી",
+        all: "બધા",
+        male: "પુરુષ (Male)",
+        female: "સ્ત્રી (Female)",
+        other: "અન્ય (Other)",
+        maleShort: "પુરુષ",
+        femaleShort: "સ્ત્રી",
+        otherShort: "અન્ય",
+        pdfGeneratorTitle: "PDF અને પ્રિન્ટ રિપોર્ટ",
+        pdfScope: "૧. કયો ડેટા લેવો છે?",
+        scopeAll: "બધા પરિવારો અને જીવિત સભ્યો (મૃત્યુ વિના)",
+        scopeActiveOnly: "માત્ર ગામમાં હાજર સભ્યો (Active)",
+        scopeMigratedOnly: "માત્ર બહારગામ ગયેલ સભ્યો (Out of Town)",
+        scopeDeceasedOnly: "માત્ર મૃત્યુ વિભાગ (મૃત્યુ પામેલ સભ્યો)",
+        scopeFamily: "પસંદ કરેલ એક પરિવાર (જીવિત સભ્યો)",
+        scopeMembers: "પસંદ કરેલા સભ્યો",
+        scopeSearch: "વર્તમાન શોધ / બાકી યાદી પરિણામો",
+        selectFamily: "પરિવાર",
+        selectMembers: "સભ્યો પસંદ કરો",
+        pdfFamilyRowSection: "૨-A. પરિવારની બધા માટે સરખી વિગત (પરિવારના નામો શરૂ થાય તે પહેલાં એક જ હરોળમાં લખાશે)",
+        pdfSelectColumns: "૨-B. દરેક સભ્યના અલગ કોલમ પસંદ કરો (પૂરું નામ એક જ કોલમમાં આવશે)",
+        includeSerialNo: "ક્રમ નં. (No.)",
+        selectAll: "બધું પસંદ કરો",
+        clearAll: "બધું દૂર કરો",
+        pdfLayoutControls: "૩. પેજની દિશા (ઊભું/આડું), હરોળ અને જગ્યાનું સેટિંગ",
+        pdfOrientation: "પેજની દિશા (Horizontal / Vertical)",
+        portrait: "ઊભું પેજ (Vertical / Portrait)",
+        landscape: "આડું પેજ (Horizontal / Landscape)",
+        portraitShort: "ઊભું (Vertical)",
+        landscapeShort: "આડું (Horizontal)",
+        pdfRowsPerPage: "PDF માં એક પેજ દીઠ હરોળ (Rows Per Page)",
+        pdfBlankBetweenFamilies: "બે પરિવાર વચ્ચે ખાલી હરોળ (૦ થી ૨૦)",
+        pdfBlankBetweenRecords: "દરેક સભ્ય વચ્ચે ખાલી હરોળ (૦ થી ૫)",
+        pdfRowHeight: "હરોળની ઊંચાઈ (px)",
+        pdfFontSize: "અક્ષરની સાઇઝ (px)",
+        pdfMargins: "પેજની બાજુની જગ્યા (mm: ઉપર, બાજુ)",
+        pdfTitle: "રિપોર્ટનું મથાળું (Title)",
+        pdfLanguage: "રિપોર્ટની ભાષા",
+        autoFitLabel: "ઓટો-ફિટ સેટિંગ",
+        autoFitColsText: "બધા કોલમ પેજમાં બરાબર ફિટ કરો",
+        btnDownloadPdf: "PDF ડાઉનલોડ કરો",
+        btnPrintPreview: "પ્રિન્ટ પૂર્વાવલોકન / સીધું પ્રિન્ટ કરો",
+        printNow: "હમણાં પ્રિન્ટ કરો / Save PDF",
+        securityTitle: "મહત્વપૂર્ણ સુરક્ષા સૂચના:",
+        securityNotice: "આ એપ્લિકેશન બ્રાઉઝર IndexedDB માં ઓફલાઇન ડેટા સાચવે છે, જે એન્ક્રિપ્ટેડ મેડિકલ સ્ટોરેજ નથી. વાસ્તવિક ઉપયોગ પહેલાં લોગિન, એન્ક્રિપ્શન અને હેલ્થકેર ગોપનીયતા નિયમોનું પાલન જરૂરી છે. નિયમિત JSON બેકઅપ ડાઉનલોડ કરતા રહેવું.",
+        exportBackupTitle: "ડેટા બેકઅપ ડાઉનલોડ (JSON)",
+        exportBackupDesc: "તમારા બધા પરિવારો, સભ્યો અને કસ્ટમ ફીલ્ડ્સની સુરક્ષિત ફાઇલ ડાઉનલોડ કરો.",
+        btnExportJson: "JSON બેકઅપ ડાઉનલોડ કરો",
+        importBackupTitle: "બેકઅપ પાછો લાવો (Restore JSON)",
+        importBackupDesc: "પહેલાં ડાઉનલોડ કરેલી JSON ફાઇલમાંથી બધો ડેટા પાછો ઉમેરો.",
+        btnImportJson: "JSON ફાઇલ પસંદ કરો",
+        demoDataTitle: "ડેટા રીસેટ / નમૂના ડેટા",
+        demoDataDesc: "શીખવા માટે નમૂનાનો ડેટા લોડ કરો અથવા બધો ડેટા સાફ કરો.",
+        btnReloadDemo: "નમૂના ડેટા લોડ કરો",
+        btnClearDb: "બધો ડેટા કાઢી નાખો",
+        familyId: "પરિવાર ID",
+        familyHeadName: "પરિવારના વડા / મુખ્ય વ્યક્તિનું નામ",
+        customFieldsSection: "તમારા બનાવેલા કસ્ટમ ફીલ્ડ્સ",
+        cancel: "રદ કરો",
+        close: "બંધ કરો",
+        saveFamily: "પરિવાર સાચવો",
+        memberId: "સભ્ય ID",
+        basicMemberInfo: "મૂળભૂત માહિતી",
+        surname: "અટક (Surname)",
+        firstName: "નામ (Name)",
+        personNameCol: "પૂરું નામ (અટક + નામ + પિતાનું નામ)",
+        fatherName: "પિતા / પતિનું નામ (Father Name)",
+        gender: "જાતિ (પુરુષ / સ્ત્રી)",
+        genderAgeCol: "જાતિ / ઉંમર",
+        mobileNumber: "મોબાઇલ નંબર (Mobile No.)",
+        birthDate: "જન્મ તારીખ (Birth Date)",
+        age: "ઉંમર (જન્મ તારીખથી આપમેળે અથવા જાતે લખો)",
+        ageCol: "ઉંમર",
+        saveMember: "સભ્ય સાચવો",
+        fieldName: "ફીલ્ડનું નામ",
+        fieldType: "ફીલ્ડનો પ્રકાર",
+        fieldScope: "કોને લાગુ પડે છે",
+        scopeIndividualMember: "દરેક સભ્ય માટે",
+        scopeEntireFamily: "આખા પરિવાર માટે",
+        dropdownOptions: "વિકલ્પો લખો (અલ્પવિરામથી અલગ કરો)",
+        saveField: "ફીલ્ડ સાચવો",
+        typeShortText: "ટૂંકું લખાણ (Short Text)",
+        typeLongText: "લાંબુ લખાણ (Long Text)",
+        typeNumber: "નંબર (Number)",
+        typeDate: "તારીખ (Date)",
+        typeYesNo: "હા / ના (Yes/No)",
+        typeDropdown: "પસંદગી લિસ્ટ (Dropdown)",
+        typeCheckbox: "ટિક બોક્સ (Checkbox)",
+        typeMobile: "મોબાઇલ નંબર (Mobile)",
+        actView: "જુઓ",
+        actEdit: "સુધારો",
+        actDelete: "કાઢી નાખો",
+        actAddMem: "+ સભ્ય",
+        actOpen: "ખોલો",
+        actions: "ક્રિયા",
+        membersCount: "સભ્યો",
+        options: "વિકલ્પો",
+        yes: "હા",
+        no: "ના"
+      },
+      en: {
+        appName: "AshaCare",
+        appSubtitle: "Family Information Management System",
+        welcomeTitle: "Welcome to AshaCare Digital Register",
+        welcomeSub: "Manage families, members, pending fields, and Gujarati/English PDF reports easily in one place.",
+        navDashboard: "Dashboard",
+        navFamilies: "Families & Members",
+        navMissing: "Pending Fields",
+        navDeathSection: "Death Section",
+        navCustomFields: "Custom Fields",
+        navSearch: "Search & Age Filter",
+        navPdf: "PDF & Print",
+        navBackup: "Backup & Security",
+        quickActions: "Quick Actions",
+        btnAddFamily: "Add Family",
+        btnAddMember: "Add Member",
+        btnCheckMissing: "Fill Pending Fields",
+        btnAddField: "Add Custom Field",
+        btnSearchRecords: "Age / Record Search",
+        btnGeneratePdf: "PDF / Print",
+        totalFamilies: "Total Families",
+        totalActiveMembers: "Active (In Village)",
+        totalMales: "Male (In Village)",
+        totalFemales: "Female (In Village)",
+        totalDeceased: "Death Section (Deceased)",
+        totalMigrated: "Left Village (Out of Town)",
+        recentFamilies: "Recently Added Families",
+        recentUpdated: "Recently Updated Records",
+        familyManagement: "Families & Members",
+        clickNameHint: "Click any person's full name to view all their details.",
+        searchFamilyPlaceholder: "Search by Family ID or Name...",
+        statusFilterLiving: "All Living Members",
+        viewDeathSectionBtn: "Open Death Section",
+        firstMemberSectionTitle: "First Person (Main Member) Details — Automatically Added to Family",
+        firstMemberCustomFields: "First Member Custom Fields",
+        mainMobileLabel: "Main Member Mobile",
+        missingTitle: "Find & Fill Missing / Unfilled Fields",
+        missingDesc: "Select any field below to see how many people have not filled it yet, search by name, and fill it directly right here.",
+        selectFieldToCheck: "1. Select Field to Check *",
+        missingScopeFilter: "2. Which Members to Check?",
+        missingSearchLabel: "3. Search Name or Family ID",
+        missingSearchPlaceholder: "Type name, surname or family ID...",
+        btnPrintMissingList: "PDF / Print Pending List",
+        quickFillCol: "Quick Fill Here",
+        btnQuickSave: "Save",
+        deathSectionTitle: "Death Section (Deceased People)",
+        deathSectionDesc: "Members marked as Deceased are automatically removed from their family list and moved here. They are excluded when printing all living names.",
+        btnPrintDeathList: "Print / PDF Death List",
+        btnRestoreToFamily: "Restore to Family",
+        statusSection: "Status (Active / Deceased / Out of Town)",
+        memberStatus: "Member Status",
+        statusCol: "Status",
+        statusLivingAll: "All Living (Active + Out of Town)",
+        statusActive: "Active (In Village)",
+        statusDeceased: "Deceased (Death Section)",
+        statusMigrated: "Left Village (Out of Town)",
+        statusActiveShort: "Active",
+        statusDeceasedShort: "Deceased",
+        statusMigratedShort: "Out of Town",
+        deathDate: "Death Date",
+        deathDateCol: "Death Date",
+        outOfTownNote: "Out of Town Place / Note (Optional)",
+        splitFamilyTitle: "Split Family",
+        splitSelectMembersLabel: "1. Select members to move into the new family *",
+        newFamilyIdLabel: "New Family ID",
+        newFamilyHeadLabel: "New Family Main Person / Head Name",
+        btnCreateSplitFamily: "Create Split Family",
+        btnSplit: "Split",
+        headBadge: "Main",
+        customFieldsTitle: "Custom Field Management",
+        customFieldsDesc: "Add your own custom fields here (e.g., Aadhaar No, Ration Card No, Village, Address, Pregnancy Status, Vaccination, etc.). Every field appears in forms, search, and PDF/Print.",
+        advancedSearch: "Search & Age Group Filter",
+        btnReset: "Reset Filters",
+        exportSearchPdf: "Export Results to PDF / Print",
+        searchKeyword: "Search Name, Surname, Father Name, Mobile or ID",
+        filterFamily: "By Family",
+        ageGroupPreset: "Select Specific Age Group",
+        allAges: "All Ages",
+        ag0_1: "0 - 1 Years (Infant)",
+        ag0_5: "0 - 5 Years (Young Children)",
+        ag6_14: "6 - 14 Years (School Age)",
+        ag15_19: "15 - 19 Years (Adolescent)",
+        ag15_49: "15 - 49 Years (Reproductive Age)",
+        ag18_45: "18 - 45 Years (Young Adults)",
+        ag46_59: "46 - 59 Years (Middle Age)",
+        ag60plus: "60+ Years (Senior Citizens)",
+        agCustom: "Between Two Numbers (Enter Below)",
+        ageMin: "Min Age (From)",
+        ageMax: "Max Age (To)",
+        filterCustomField: "By Custom Field",
+        filterCustomValue: "Custom Field Value",
+        all: "All",
+        male: "Male",
+        female: "Female",
+        other: "Other",
+        maleShort: "Male",
+        femaleShort: "Female",
+        otherShort: "Other",
+        pdfGeneratorTitle: "PDF & Print Report",
+        pdfScope: "1. Which Records to Export?",
+        scopeAll: "All Families & Living Members (No Deceased)",
+        scopeActiveOnly: "Active (In Village) Only",
+        scopeMigratedOnly: "Left Village (Out of Town) Only",
+        scopeDeceasedOnly: "Death Section Only (Deceased)",
+        scopeFamily: "Selected Family (Living Members)",
+        scopeMembers: "Selected Members",
+        scopeSearch: "Current Search / Pending List Results",
+        selectFamily: "Family",
+        selectMembers: "Choose Members",
+        pdfFamilyRowSection: "2-A. Common Family Details (Printed once in a single row before family members)",
+        pdfSelectColumns: "2-B. Select Member Columns (Full Name prints in ONE single column)",
+        includeSerialNo: "Serial No. (No.)",
+        selectAll: "Select All",
+        clearAll: "Clear All",
+        pdfLayoutControls: "3. Page Orientation (Horizontal / Vertical) & Layout",
+        pdfOrientation: "Page Orientation (Horizontal / Vertical)",
+        portrait: "Vertical (A4 Portrait)",
+        landscape: "Horizontal (A4 Landscape)",
+        portraitShort: "Vertical (Portrait)",
+        landscapeShort: "Horizontal (Landscape)",
+        pdfRowsPerPage: "Rows Per Page (for PDF Download)",
+        pdfBlankBetweenFamilies: "Blank Rows Between Families (0 to 20)",
+        pdfBlankBetweenRecords: "Blank Rows Between Members (0 to 5)",
+        pdfRowHeight: "Row Height (px)",
+        pdfFontSize: "Font Size (px)",
+        pdfMargins: "Margins (mm: Top, Side)",
+        pdfTitle: "Report Title",
+        pdfLanguage: "Report Language",
+        autoFitLabel: "Auto-Fit Columns",
+        autoFitColsText: "Automatically adjust all columns to fit page width",
+        btnDownloadPdf: "Download PDF",
+        btnPrintPreview: "Print Preview / Direct Print",
+        printNow: "Print Now / Save PDF",
+        securityTitle: "Important Privacy & Security Notice:",
+        securityNotice: "This offline app stores data in browser IndexedDB, which is NOT encrypted medical storage. Before real-world deployment, implement authentication, encryption, and healthcare privacy compliance. Download JSON backups regularly.",
+        exportBackupTitle: "Export Backup (JSON)",
+        exportBackupDesc: "Download all families, members, and custom fields as a JSON file.",
+        btnExportJson: "Download JSON Backup",
+        importBackupTitle: "Restore Backup (JSON)",
+        importBackupDesc: "Restore records from a previously saved JSON backup file.",
+        btnImportJson: "Select JSON File",
+        demoDataTitle: "Reset / Sample Data",
+        demoDataDesc: "Load sample data for learning or clear all stored records.",
+        btnReloadDemo: "Load Sample Data",
+        btnClearDb: "Clear All Records",
+        familyId: "Family ID",
+        familyHeadName: "Family Main Person / Head Name",
+        customFieldsSection: "Your Custom Fields",
+        cancel: "Cancel",
+        close: "Close",
+        saveFamily: "Save Family",
+        memberId: "Member ID",
+        basicMemberInfo: "Basic Information",
+        surname: "Surname",
+        firstName: "Name",
+        personNameCol: "Full Name (Surname + Name + Father Name)",
+        fatherName: "Father / Husband Name",
+        gender: "Gender",
+        genderAgeCol: "Gender / Age",
+        mobileNumber: "Mobile No.",
+        birthDate: "Birth Date",
+        age: "Age (Auto from Birth Date or Enter Manually)",
+        ageCol: "Age",
+        saveMember: "Save Member",
+        fieldName: "Field Name",
+        fieldType: "Field Type",
+        fieldScope: "Applies To",
+        scopeIndividualMember: "Individual Member",
+        scopeEntireFamily: "Entire Family",
+        dropdownOptions: "Options (comma-separated)",
+        saveField: "Save Field",
+        typeShortText: "Short Text",
+        typeLongText: "Long Text",
+        typeNumber: "Number",
+        typeDate: "Date",
+        typeYesNo: "Yes / No",
+        typeDropdown: "Dropdown",
+        typeCheckbox: "Checkbox",
+        typeMobile: "Mobile Number",
+        actView: "View",
+        actEdit: "Edit",
+        actDelete: "Delete",
+        actAddMem: "+ Member",
+        actOpen: "Open",
+        actions: "Actions",
+        membersCount: "Members",
+        options: "Options",
+        yes: "Yes",
+        no: "No"
+      }
+    };
+
+    let currentLang = "gu";
+
+    function t(key) {
+      return TRANSLATIONS[currentLang]?.[key] || TRANSLATIONS.gu[key] || key;
+    }
+
+    function getMemberFullName(m) {
+      if (!m) return "-";
+      const parts = [m.surname, m.firstName, m.fatherName].map(s => (s || "").trim()).filter(Boolean);
+      return parts.length ? parts.join(" ") : (m.fullName || "-");
+    }
+
+    function formatGender(val, lang = currentLang) {
+      if (!val) return "-";
+      if (val === "Male") return lang === "gu" ? "પુરુષ" : "Male";
+      if (val === "Female") return lang === "gu" ? "સ્ત્રી" : "Female";
+      if (val === "Other") return lang === "gu" ? "અન્ય" : "Other";
+      return val;
+    }
+
+    function getMemberStatus(m) { return m?.status || "active"; }
+
+    function formatStatus(status, lang = currentLang) {
+      const s = status || "active";
+      if (s === "deceased") return lang === "gu" ? "મૃત્યુ પામેલ" : "Deceased";
+      if (s === "migrated") return lang === "gu" ? "બહારગામ ગયેલ" : "Out of Town";
+      return lang === "gu" ? "ગામમાં હાજર" : "Active";
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.getElementById("langGuBtn").classList.toggle("active", lang === "gu");
+      document.getElementById("langEnBtn").classList.toggle("active", lang === "en");
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (TRANSLATIONS[lang][key]) el.textContent = TRANSLATIONS[lang][key];
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+        const key = el.getAttribute("data-i18n-placeholder");
+        if (TRANSLATIONS[lang][key]) el.placeholder = TRANSLATIONS[lang][key];
+      });
+      const pdfLang = document.getElementById("pdfLanguage");
+      if (pdfLang) pdfLang.value = lang;
+      const pdfTitle = document.getElementById("pdfReportTitle");
+      if (pdfTitle) {
+        if (lang === "en" && pdfTitle.value === "આશાકેર પરિવાર રજીસ્ટર રિપોર્ટ") pdfTitle.value = "AshaCare Family Register Report";
+        else if (lang === "gu" && pdfTitle.value === "AshaCare Family Register Report") pdfTitle.value = "આશાકેર પરિવાર રજીસ્ટર રિપોર્ટ";
+      }
+      renderAllUI();
+    }
+
+    /* =========================================================
+       2. INDEXEDDB DATABASE
+    ========================================================= */
+    const DB_NAME = "AshaCareSimpleDB";
+    const DB_VERSION = 1;
+    let db = null;
+
+    let state = { families: [], members: [], customFields: [], lastSearchResults: [], hasSearched: false, familyStatusFilter: "all" };
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains("families")) database.createObjectStore("families", { keyPath: "id" });
+          if (!database.objectStoreNames.contains("members")) {
+            const memStore = database.createObjectStore("members", { keyPath: "id" });
+            memStore.createIndex("familyId", "familyId", { unique: false });
+          }
+          if (!database.objectStoreNames.contains("customFields")) database.createObjectStore("customFields", { keyPath: "id" });
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbPut(storeName, record) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const req = tx.objectStore(storeName).put(record);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbDelete(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const req = tx.objectStore(storeName).delete(key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbClear(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const req = tx.objectStore(storeName).clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function refreshState() {
+      state.families = await dbGetAll("families");
+      state.members = await dbGetAll("members");
+      state.customFields = await dbGetAll("customFields");
+      state.families.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+      renderAllUI();
+    }
+
+    /* =========================================================
+       3. HELPERS, AGE & AUTO HEAD REPLACEMENT
+    ========================================================= */
+    function esc(str) {
+      if (str === null || str === undefined) return "";
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg, type = "success") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }
+
+    function nextSequentialId(prefix, items) {
+      let maxNum = 0;
+      items.forEach(item => {
+        const match = String(item.id || "").match(/(\d+)$/);
+        if (match) {
+          const n = parseInt(match[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      });
+      return `${prefix}-${String(maxNum + 1).padStart(3, "0")}`;
+    }
+
+    function calculateAgeFromDate(dobStr, refDateStr = "") {
+      if (!dobStr) return "";
+      const dob = new Date(dobStr);
+      if (isNaN(dob.getTime())) return "";
+      const ref = refDateStr ? new Date(refDateStr) : new Date();
+      if (isNaN(ref.getTime())) return "";
+      let age = ref.getFullYear() - dob.getFullYear();
+      const m = ref.getMonth() - dob.getMonth();
+      if (m < 0 || (m === 0 && ref.getDate() < dob.getDate())) age--;
+      return age >= 0 ? age : 0;
+    }
+
+    function getMemberAge(m) {
+      if (m.birthDate) {
+        const ref = (getMemberStatus(m) === "deceased" && m.deathDate) ? m.deathDate : "";
+        const calc = calculateAgeFromDate(m.birthDate, ref);
+        if (calc !== "") return calc;
+      }
+      if (m.age !== undefined && m.age !== null && m.age !== "") return Number(m.age);
+      if (m.birthYear) {
+        const yr = Number(m.birthYear);
+        if (!isNaN(yr) && yr > 1900) return Math.max(0, new Date().getFullYear() - yr);
+      }
+      return "";
+    }
+
+    function syncAgeFromBirthDate() {
+      const dobVal = document.getElementById("memBirthDate").value;
+      const statusVal = document.getElementById("memStatus").value;
+      const deathVal = document.getElementById("memDeathDate").value;
+      const ref = (statusVal === "deceased" && deathVal) ? deathVal : "";
+      const calcAge = calculateAgeFromDate(dobVal, ref);
+      if (calcAge !== "") document.getElementById("memAge").value = calcAge;
+    }
+
+    function syncFirstMemAgeFromBirthDate() {
+      const dobVal = document.getElementById("famFirstBirthDate").value;
+      const calcAge = calculateAgeFromDate(dobVal);
+      if (calcAge !== "") document.getElementById("famFirstAge").value = calcAge;
+    }
+
+    function onMemberStatusChange() {
+      const status = document.getElementById("memStatus").value;
+      document.getElementById("memDeathDateWrap").style.display = status === "deceased" ? "flex" : "none";
+      document.getElementById("memOutNoteWrap").style.display = status === "migrated" ? "flex" : "none";
+      syncAgeFromBirthDate();
+    }
+
+    function isMemberFamilyHead(fam, m) {
+      if (!fam || !m) return false;
+      if (fam.headMemberId && fam.headMemberId === m.id) return true;
+      const h = (fam.headName || "").trim().toLowerCase();
+      const fn = (m.firstName || "").trim().toLowerCase();
+      const sn = (m.surname || "").trim().toLowerCase();
+      if (!h || !fn) return false;
+      const full1 = `${sn} ${fn}`.trim();
+      const full2 = `${fn} ${sn}`.trim();
+      const full3 = getMemberFullName(m).toLowerCase();
+      if (h === full1 || h === full2 || h === full3 || h === fn) return true;
+      if (sn && h.includes(fn) && h.includes(sn)) return true;
+      return false;
+    }
+
+    function getFamilyMainMember(fam, famMembers) {
+      if (!famMembers || famMembers.length === 0) return null;
+      return famMembers.find(m => isMemberFamilyHead(fam, m)) || famMembers[0];
+    }
+
+    function getFamilyMainMobile(fam) {
+      const famMembers = state.members.filter(m => m.familyId === fam.id && getMemberStatus(m) !== "deceased");
+      const mainMem = getFamilyMainMember(fam, famMembers);
+      if (mainMem && mainMem.mobile && String(mainMem.mobile).trim() !== "") return String(mainMem.mobile).trim();
+      const fallback = famMembers.find(m => m.mobile && String(m.mobile).trim() !== "");
+      if (fallback) return String(fallback.mobile).trim();
+      const anyMem = state.members.find(m => m.familyId === fam.id && m.mobile && String(m.mobile).trim() !== "");
+      return anyMem ? String(anyMem.mobile).trim() : "-";
+    }
+
+    async function autoUpdateFamilyHeadIfNeeded(familyId, departedMember) {
+      const fam = state.families.find(f => f.id === familyId);
+      if (!fam || !isMemberFamilyHead(fam, departedMember)) return null;
+
+      const latestMembers = await dbGetAll("members");
+      const remaining = latestMembers.filter(m =>
+        m.familyId === familyId && m.id !== departedMember.id && getMemberStatus(m) !== "deceased"
+      );
+
+      if (remaining.length === 0) {
+        fam.headMemberId = "";
+        fam.updatedAt = new Date().toISOString();
+        await dbPut("families", fam);
+        return null;
+      }
+
+      remaining.sort((a, b) => {
+        const aActive = getMemberStatus(a) === "active" ? 0 : 1;
+        const bActive = getMemberStatus(b) === "active" ? 0 : 1;
+        if (aActive !== bActive) return aActive - bActive;
+        return Number(getMemberAge(b) || 0) - Number(getMemberAge(a) || 0);
+      });
+
+      const newHead = remaining[0];
+      const newHeadName = getMemberFullName(newHead);
+      fam.headName = newHeadName;
+      fam.headMemberId = newHead.id;
+      fam.updatedAt = new Date().toISOString();
+      await dbPut("families", fam);
+      return newHeadName;
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+      document.getElementById(`view-${tabName}`).classList.add("active");
+      document.querySelector(`.nav-tab[data-tab="${tabName}"]`).classList.add("active");
+      if (tabName === "search") runSearch();
+      if (tabName === "pdf") populatePdfControls();
+      if (tabName === "missing") renderMissingFieldsView();
+    }
+
+    function jumpToStatusSearch(status) {
+      if (status === "deceased") { switchTab("death"); return; }
+      switchTab("search");
+      document.getElementById("srchStatus").value = status;
+      runSearch();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    /* =========================================================
+       4. CUSTOM FIELDS MANAGEMENT
+    ========================================================= */
+    function toggleCfOptions() {
+      document.getElementById("cfOptionsWrap").style.display = document.getElementById("cfType").value === "dropdown" ? "flex" : "none";
+    }
+
+    function openCustomFieldModal(fieldId = null) {
+      document.getElementById("customFieldForm").reset();
+      document.getElementById("cfEditId").value = fieldId || "";
+      document.getElementById("customFieldModalTitle").textContent = fieldId
+        ? (currentLang === "gu" ? "કસ્ટમ ફીલ્ડ સુધારો" : "Edit Custom Field")
+        : t("btnAddField");
+      if (fieldId) {
+        const cf = state.customFields.find(f => f.id === fieldId);
+        if (cf) {
+          document.getElementById("cfName").value = cf.name;
+          document.getElementById("cfType").value = cf.type;
+          document.getElementById("cfScope").value = cf.scope;
+          document.getElementById("cfOptions").value = (cf.options || []).join(", ");
+        }
+      }
+      toggleCfOptions();
+      openModal("customFieldModal");
+    }
+
+    async function saveCustomFieldForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById("cfEditId").value;
+      const name = document.getElementById("cfName").value.trim();
+      const type = document.getElementById("cfType").value;
+      const scope = document.getElementById("cfScope").value;
+      const options = type === "dropdown" ? document.getElementById("cfOptions").value.split(",").map(s => s.trim()).filter(Boolean) : [];
+      if (!name) return;
+
+      const dup = state.customFields.find(f => f.name.toLowerCase() === name.toLowerCase() && f.scope === scope && f.id !== editId);
+      if (dup) { showToast(currentLang === "gu" ? "આ નામનું ફીલ્ડ પહેલેથી જ છે." : "This field name already exists.", "warning"); return; }
+
+      const now = new Date().toISOString();
+      const record = editId
+        ? { ...state.customFields.find(f => f.id === editId), name, type, scope, options, updatedAt: now }
+        : { id: nextSequentialId("CF", state.customFields), name, type, scope, options, createdAt: now, updatedAt: now };
+
+      await dbPut("customFields", record);
+      await refreshState();
+      closeModal("customFieldModal");
+      showToast(currentLang === "gu" ? "કસ્ટમ ફીલ્ડ સાચવ્યું!" : "Custom field saved!");
+    }
+
+    async function deleteCustomField(fieldId) {
+      const cf = state.customFields.find(f => f.id === fieldId);
+      if (!cf) return;
+      const msg = currentLang === "gu"
+        ? `શું તમે "${cf.name}" ફીલ્ડ કાઢી નાખવા માંગો છો? તેની સાચવેલી માહિતી પણ દૂર થશે.`
+        : `Delete custom field "${cf.name}"? Saved values for this field will also be removed.`;
+      if (!confirm(msg)) return;
+
+      await dbDelete("customFields", fieldId);
+      if (cf.scope === "family") {
+        for (const fam of state.families) {
+          if (fam.customValues && fieldId in fam.customValues) { delete fam.customValues[fieldId]; await dbPut("families", fam); }
+        }
+      } else {
+        for (const mem of state.members) {
+          if (mem.customValues && fieldId in mem.customValues) { delete mem.customValues[fieldId]; await dbPut("members", mem); }
+        }
+      }
+      await refreshState();
+      showToast(currentLang === "gu" ? "ફીલ્ડ કાઢી નાખ્યું." : "Field deleted.");
+    }
+
+    function getFieldTypeLabel(type) {
+      const map = { short_text: t("typeShortText"), long_text: t("typeLongText"), number: t("typeNumber"), date: t("typeDate"), yes_no: t("typeYesNo"), dropdown: t("typeDropdown"), checkbox: t("typeCheckbox"), mobile: t("typeMobile") };
+      return map[type] || type;
+    }
+
+    function renderCustomFieldsTable() {
+      const container = document.getElementById("customFieldsTableContainer");
+      if (state.customFields.length === 0) {
+        container.innerHTML = `<div class="empty-state">${currentLang === "gu" ? 'હજુ કોઈ કસ્ટમ ફીલ્ડ ઉમેર્યું નથી.' : 'No custom fields added yet.'}</div>`;
+        return;
+      }
+      container.innerHTML = `
+        <table>
+          <thead><tr><th>ID</th><th>${t("fieldName")}</th><th>${t("fieldType")}</th><th>${t("fieldScope")}</th><th>${t("options")}</th><th>${t("actions")}</th></tr></thead>
+          <tbody>
+            ${state.customFields.map(cf => `
+              <tr>
+                <td><span class="badge badge-gray">${esc(cf.id)}</span></td>
+                <td><b>${esc(cf.name)}</b></td>
+                <td>${esc(getFieldTypeLabel(cf.type))}</td>
+                <td><span class="badge ${cf.scope === "family" ? "badge-teal" : "badge-green"}">${cf.scope === "family" ? t("scopeEntireFamily") : t("scopeIndividualMember")}</span></td>
+                <td>${cf.options && cf.options.length ? esc(cf.options.join(", ")) : "-"}</td>
+                <td style="white-space:nowrap;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="openCustomFieldModal('${cf.id}')">${t("actEdit")}</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="deleteCustomField('${cf.id}')">${t("actDelete")}</button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderDynamicCustomFieldInputs(scope, containerId, dividerId, existingValues = {}, classPrefix = "dyn-cf") {
+      const fields = state.customFields.filter(f => f.scope === scope);
+      const container = document.getElementById(containerId);
+      const divider = document.getElementById(dividerId);
+      if (fields.length === 0) { divider.style.display = "none"; container.innerHTML = ""; return; }
+      divider.style.display = "block";
+      container.innerHTML = fields.map(cf => {
+        const val = existingValues[cf.id] ?? "";
+        const inputId = `${classPrefix}_${scope}_${cf.id}`;
+        let inputHtml = "";
+        switch (cf.type) {
+          case "long_text": inputHtml = `<textarea id="${inputId}" data-cf-id="${cf.id}" class="form-control ${classPrefix}-${scope}" rows="2">${esc(val)}</textarea>`; break;
+          case "number": inputHtml = `<input type="number" id="${inputId}" data-cf-id="${cf.id}" class="form-control ${classPrefix}-${scope}" value="${esc(val)}" />`; break;
+          case "date": inputHtml = `<input type="date" id="${inputId}" data-cf-id="${cf.id}" class="form-control ${classPrefix}-${scope}" value="${esc(val)}" />`; break;
+          case "yes_no":
+            inputHtml = `<select id="${inputId}" data-cf-id="${cf.id}" class="form-control ${classPrefix}-${scope}"><option value="">--</option><option value="હા" ${val === "હા" || val === "Yes" ? "selected" : ""}>${t("yes")}</option><option value="ના" ${val === "ના" || val === "No" ? "selected" : ""}>${t("no")}</option></select>`;
+            break;
+          case "dropdown":
+            inputHtml = `<select id="${inputId}" data-cf-id="${cf.id}" class="form-control ${classPrefix}-${scope}"><option value="">--</option>${(cf.options || []).map(opt => `<option value="${esc(opt)}" ${val === opt ? "selected" : ""}>${esc(opt)}</option>`).join("")}</select>`;
+            break;
+          case "checkbox":
+            inputHtml = `<label class="checkbox-label" style="padding:8px 0;"><input type="checkbox" id="${inputId}" data-cf-id="${cf.id}" class="${classPrefix}-${scope}" ${val === true || val === "હા" || val === "Yes" ? "checked" : ""} /><span>${esc(cf.name)}</span></label>`;
+            break;
+          case "mobile": inputHtml = `<input type="tel" id="${inputId}" data-cf-id="${cf.id}" class="form-control ${classPrefix}-${scope}" value="${esc(val)}" />`; break;
+          default: inputHtml = `<input type="text" id="${inputId}" data-cf-id="${cf.id}" class="form-control ${classPrefix}-${scope}" value="${esc(val)}" />`;
+        }
+        return `<div class="form-group ${cf.type === "long_text" ? "full" : ""}"><label for="${inputId}">${esc(cf.name)}</label>${inputHtml}</div>`;
+      }).join("");
+    }
+
+    function collectDynamicCustomFieldValues(scope, classPrefix = "dyn-cf") {
+      const values = {};
+      document.querySelectorAll(`.${classPrefix}-${scope}`).forEach(el => {
+        const cfId = el.getAttribute("data-cf-id");
+        values[cfId] = el.type === "checkbox" ? (el.checked ? t("yes") : t("no")) : el.value.trim();
+      });
+      return values;
+    }
+
+    /* =========================================================
+       4B. MISSING / UNFILLED FIELDS TRACKER + SEARCH BOX
+    ========================================================= */
+    function getCheckableFields() {
+      const baseMemberFields = [
+        { key: "mem_mobile", labelGu: "મોબાઇલ નંબર (Mobile No.)", labelEn: "Mobile No.", scope: "member", prop: "mobile", type: "mobile" },
+        { key: "mem_fatherName", labelGu: "પિતા / પતિનું નામ (Father Name)", labelEn: "Father / Husband Name", scope: "member", prop: "fatherName", type: "short_text" },
+        { key: "mem_birthDate", labelGu: "જન્મ તારીખ (Birth Date)", labelEn: "Birth Date", scope: "member", prop: "birthDate", type: "date" },
+        { key: "mem_age", labelGu: "ઉંમર (Age)", labelEn: "Age", scope: "member", prop: "age", type: "number" },
+        { key: "mem_gender", labelGu: "જાતિ (Gender)", labelEn: "Gender", scope: "member", prop: "gender", type: "gender" }
+      ];
+      const customFields = state.customFields.map(cf => ({
+        key: `cf_${cf.id}`, cfId: cf.id,
+        labelGu: `${cf.name} (${cf.scope === "family" ? "પરિવાર" : "સભ્ય"})`,
+        labelEn: `${cf.name} (${cf.scope === "family" ? "Family" : "Member"})`,
+        scope: cf.scope, type: cf.type, options: cf.options || []
+      }));
+      return [...baseMemberFields, ...customFields];
+    }
+
+    function populateMissingFieldSelect() {
+      const sel = document.getElementById("missingFieldSelect");
+      if (!sel) return;
+      const prevVal = sel.value;
+      const fields = getCheckableFields();
+      sel.innerHTML = fields.map(f => `<option value="${esc(f.key)}">${esc(currentLang === "gu" ? f.labelGu : f.labelEn)}</option>`).join("");
+      if (prevVal && fields.some(f => f.key === prevVal)) sel.value = prevVal;
+    }
+
+    function isValueEmpty(val) {
+      return val === undefined || val === null || String(val).trim() === "" || String(val).trim() === "-";
+    }
+
+    function buildInlineFillControl(field, recordId) {
+      const inputId = `qf_${field.key}_${recordId}`;
+      if (field.type === "gender") return `<select id="${inputId}" class="inline-fill-input"><option value="">--</option><option value="Male">${t("maleShort")}</option><option value="Female">${t("femaleShort")}</option><option value="Other">${t("otherShort")}</option></select>`;
+      if (field.type === "yes_no" || field.type === "checkbox") return `<select id="${inputId}" class="inline-fill-input"><option value="">--</option><option value="હા">${t("yes")}</option><option value="ના">${t("no")}</option></select>`;
+      if (field.type === "dropdown") return `<select id="${inputId}" class="inline-fill-input"><option value="">--</option>${(field.options || []).map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join("")}</select>`;
+      if (field.type === "date") return `<input type="date" id="${inputId}" class="inline-fill-input" />`;
+      if (field.type === "number") return `<input type="number" id="${inputId}" class="inline-fill-input" min="0" placeholder="..." />`;
+      if (field.type === "mobile") return `<input type="tel" id="${inputId}" class="inline-fill-input" placeholder="10-digit mobile" />`;
+      return `<input type="text" id="${inputId}" class="inline-fill-input" placeholder="..." />`;
+    }
+
+    async function saveQuickMissingField(fieldKey, recordId) {
+      const field = getCheckableFields().find(f => f.key === fieldKey);
+      if (!field) return;
+      const inputEl = document.getElementById(`qf_${field.key}_${recordId}`);
+      if (!inputEl) return;
+      const newVal = inputEl.value.trim();
+      if (isValueEmpty(newVal)) { showToast(currentLang === "gu" ? "પહેલા માહિતી લખો અથવા પસંદ કરો." : "Please enter or select a value first.", "warning"); return; }
+
+      const now = new Date().toISOString();
+      if (field.scope === "family") {
+        const fam = state.families.find(f => f.id === recordId);
+        if (!fam) return;
+        fam.customValues = fam.customValues || {};
+        fam.customValues[field.cfId] = newVal;
+        fam.updatedAt = now;
+        await dbPut("families", fam);
+      } else {
+        const mem = state.members.find(m => m.id === recordId);
+        if (!mem) return;
+        if (field.cfId) {
+          mem.customValues = mem.customValues || {};
+          mem.customValues[field.cfId] = newVal;
+        } else if (field.prop === "age") {
+          mem.age = Number(newVal);
+        } else if (field.prop === "birthDate") {
+          mem.birthDate = newVal;
+          const calc = calculateAgeFromDate(newVal);
+          if (calc !== "" && isValueEmpty(mem.age)) mem.age = calc;
+        } else {
+          mem[field.prop] = newVal;
+        }
+        mem.updatedAt = now;
+        await dbPut("members", mem);
+      }
+      await refreshState();
+      showToast(currentLang === "gu" ? "માહિતી સાચવાઈ ગઈ!" : "Saved!");
+    }
+
+    let currentMissingMembers = [];
+
+    function renderMissingFieldsView() {
+      populateMissingFieldSelect();
+      const sel = document.getElementById("missingFieldSelect");
+      const scopeSel = document.getElementById("missingStatusScope");
+      const searchBox = document.getElementById("missingSearchInput");
+      const banner = document.getElementById("missingSummaryBanner");
+      const container = document.getElementById("missingListContainer");
+      const pdfBtn = document.getElementById("btnExportMissingPdf");
+
+      const fields = getCheckableFields();
+      const field = fields.find(f => f.key === sel.value) || fields[0];
+      if (!field) return;
+
+      const scopeFilter = scopeSel.value || "living";
+      const searchQ = (searchBox?.value || "").trim().toLowerCase();
+      const fieldLabel = currentLang === "gu" ? field.labelGu : field.labelEn;
+
+      if (field.scope === "family") {
+        scopeSel.disabled = true;
+        pdfBtn.style.display = "none";
+        const totalFam = state.families.length;
+        const allMissingFamilies = state.families.filter(f => isValueEmpty(f.customValues?.[field.cfId]));
+        const visibleMissingFamilies = searchQ
+          ? allMissingFamilies.filter(f => [f.id, f.headName].some(v => String(v || "").toLowerCase().includes(searchQ)))
+          : allMissingFamilies;
+        currentMissingMembers = [];
+
+        banner.innerHTML = `
+          <div>
+            <b style="font-size:1rem; color:var(--primary);">${esc(fieldLabel)}</b>
+            <div style="font-size:0.86rem; color:var(--text-muted);">
+              ${currentLang === "gu"
+                ? `કુલ પરિવાર: ${totalFam} | ભરાયેલ: ${totalFam - allMissingFamilies.length} | <b>કુલ બાકી: ${allMissingFamilies.length}</b>${searchQ ? ` | શોધ મુજબ: ${visibleMissingFamilies.length}` : ""}`
+                : `Total Families: ${totalFam} | Filled: ${totalFam - allMissingFamilies.length} | <b>Total Missing: ${allMissingFamilies.length}</b>${searchQ ? ` | Showing: ${visibleMissingFamilies.length}` : ""}`}
+            </div>
+          </div>
+          <span class="badge ${allMissingFamilies.length ? "badge-amber" : "badge-green"}">${currentLang === "gu" ? `બાકી પરિવાર: ${allMissingFamilies.length}` : `Missing: ${allMissingFamilies.length}`}</span>
+        `;
+
+        if (visibleMissingFamilies.length === 0) {
+          container.innerHTML = `<div class="empty-state">${searchQ ? (currentLang === "gu" ? "આ શોધ મુજબ કોઈ બાકી પરિવાર મળ્યો નથી." : "No matching pending families.") : `✅ ${currentLang === "gu" ? "બધા પરિવારોમાં આ માહિતી ભરાઈ ગઈ છે!" : "All families filled!"}`}</div>`;
+          return;
+        }
+
+        container.innerHTML = `
+          <table>
+            <thead><tr><th>${t("familyId")}</th><th>${t("familyHeadName")}</th><th>${t("quickFillCol")}</th><th>${t("actions")}</th></tr></thead>
+            <tbody>
+              ${visibleMissingFamilies.map(fam => `
+                <tr>
+                  <td><span class="badge badge-teal">${esc(fam.id)}</span></td>
+                  <td><button type="button" class="person-link-btn" onclick="viewFamilyDetails('${fam.id}')">${esc(fam.headName)}</button></td>
+                  <td><div style="display:flex; gap:6px; align-items:center;">${buildInlineFillControl(field, fam.id)}<button type="button" class="btn btn-primary btn-sm" onclick="saveQuickMissingField('${field.key}', '${fam.id}')">${t("btnQuickSave")}</button></div></td>
+                  <td><button type="button" class="btn btn-secondary btn-sm" onclick="openFamilyModal('${fam.id}')">${t("actEdit")}</button></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+        return;
+      }
+
+      scopeSel.disabled = false;
+      pdfBtn.style.display = "inline-flex";
+
+      const eligibleMembers = state.members.filter(m => {
+        const st = getMemberStatus(m);
+        if (st === "deceased") return false;
+        if (scopeFilter === "active") return st === "active";
+        if (scopeFilter === "migrated") return st === "migrated";
+        return true;
+      });
+
+      const allMissingMembers = eligibleMembers.filter(m => {
+        if (field.cfId) return isValueEmpty(m.customValues?.[field.cfId]);
+        if (field.prop === "age") return isValueEmpty(getMemberAge(m));
+        return isValueEmpty(m[field.prop]);
+      });
+
+      const visibleMissingMembers = searchQ
+        ? allMissingMembers.filter(m => {
+            const fam = state.families.find(f => f.id === m.familyId) || {};
+            return [m.id, getMemberFullName(m), m.familyId, fam.headName].some(v => String(v || "").toLowerCase().includes(searchQ));
+          })
+        : allMissingMembers;
+
+      currentMissingMembers = visibleMissingMembers;
+
+      banner.innerHTML = `
+        <div>
+          <b style="font-size:1rem; color:var(--primary);">${esc(fieldLabel)}</b>
+          <div style="font-size:0.86rem; color:var(--text-muted);">
+            ${currentLang === "gu"
+              ? `કુલ લોકો: ${eligibleMembers.length} | ભરેલા: ${eligibleMembers.length - allMissingMembers.length} | <b style="color:var(--danger);">કુલ બાકી: ${allMissingMembers.length}</b>${searchQ ? ` | શોધ મુજબ: ${visibleMissingMembers.length}` : ""}`
+              : `Total People: ${eligibleMembers.length} | Filled: ${eligibleMembers.length - allMissingMembers.length} | <b style="color:var(--danger);">Total Missing: ${allMissingMembers.length}</b>${searchQ ? ` | Showing: ${visibleMissingMembers.length}` : ""}`}
+          </div>
+        </div>
+        <span class="badge ${allMissingMembers.length ? "badge-red" : "badge-green"}">${currentLang === "gu" ? `બાકી લોકો: ${allMissingMembers.length}` : `Not Filled: ${allMissingMembers.length} People`}</span>
+      `;
+
+      if (visibleMissingMembers.length === 0) {
+        container.innerHTML = `<div class="empty-state">${searchQ ? (currentLang === "gu" ? "આ શોધ મુજબ કોઈ બાકી સભ્ય મળ્યો નથી." : "No matching pending people.") : `✅ ${currentLang === "gu" ? "બધા લોકોની આ માહિતી ભરાઈ ગઈ છે!" : "Everyone has filled this field!"}`}</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <table>
+          <thead><tr><th>${t("familyId")}</th><th>${t("personNameCol")}</th><th>${t("genderAgeCol")}</th><th>${t("quickFillCol")}</th><th>${t("actions")}</th></tr></thead>
+          <tbody>
+            ${visibleMissingMembers.map(m => {
+              const fam = state.families.find(f => f.id === m.familyId);
+              const ageVal = getMemberAge(m);
+              const gBadge = m.gender === "Male" ? "badge-blue" : (m.gender === "Female" ? "badge-pink" : "badge-gray");
+              return `
+                <tr>
+                  <td><span class="badge badge-teal">${esc(m.familyId)}</span><div style="font-size:0.76rem; color:var(--text-muted);">${fam ? esc(fam.headName) : ""}</div></td>
+                  <td><button type="button" class="person-link-btn" onclick="viewMemberDetails('${m.id}')" title="${esc(t('clickNameHint'))}">${esc(getMemberFullName(m))}</button></td>
+                  <td><span class="badge ${gBadge}">${esc(formatGender(m.gender))}</span>${ageVal !== "" ? ` • <b>${esc(ageVal)}</b>` : ""}</td>
+                  <td><div style="display:flex; gap:6px; align-items:center;">${buildInlineFillControl(field, m.id)}<button type="button" class="btn btn-primary btn-sm" onclick="saveQuickMissingField('${field.key}', '${m.id}')">${t("btnQuickSave")}</button></div></td>
+                  <td><button type="button" class="btn btn-secondary btn-sm" onclick="openMemberModal('${m.id}')">${t("actEdit")}</button></td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function exportMissingListToPdf() {
+      if (!currentMissingMembers || currentMissingMembers.length === 0) {
+        showToast(currentLang === "gu" ? "બાકી લોકોની યાદી ખાલી છે." : "No missing records to export.", "warning");
+        return;
+      }
+      state.lastSearchResults = [...currentMissingMembers];
+      state.hasSearched = true;
+      switchTab("pdf");
+      document.getElementById("pdfScope").value = "search";
+      onPdfScopeChange();
+      showToast(currentLang === "gu" ? "બાકી લોકોની યાદી PDF માટે તૈયાર છે." : "Pending list ready for PDF/Print.");
+    }
+
+    /* =========================================================
+       5. FAMILY MANAGEMENT (AUTO-ADD FIRST PERSON) & SPLIT
+    ========================================================= */
+    let famHeadManuallyEdited = false;
+
+    function markFamHeadEdited() { famHeadManuallyEdited = true; }
+
+    function onFirstMemberNameInput() {
+      if (famHeadManuallyEdited) return;
+      const sn = document.getElementById("famFirstSurname").value.trim();
+      const fn = document.getElementById("famFirstName").value.trim();
+      const fat = document.getElementById("famFirstFatherName").value.trim();
+      document.getElementById("famHeadName").value = [sn, fn, fat].filter(Boolean).join(" ");
+    }
+
+    function setFamilyStatusFilter(status) {
+      state.familyStatusFilter = status;
+      document.querySelectorAll("#familyStatusPills .pill-btn[data-status]").forEach(b => b.classList.toggle("active", b.getAttribute("data-status") === status));
+      renderFamiliesView();
+    }
+
+    function openFamilyModal(familyId = null) {
+      document.getElementById("familyForm").reset();
+      document.getElementById("famEditId").value = familyId || "";
+      famHeadManuallyEdited = false;
+
+      const isEdit = Boolean(familyId);
+      document.getElementById("familyModalTitle").textContent = isEdit ? (currentLang === "gu" ? "પરિવાર સુધારો" : "Edit Family") : t("btnAddFamily");
+
+      const firstMemSec = document.getElementById("famFirstMemberSection");
+      firstMemSec.style.display = isEdit ? "none" : "grid";
+      document.getElementById("famFirstSurname").required = !isEdit;
+      document.getElementById("famFirstName").required = !isEdit;
+      document.getElementById("famFirstGender").required = !isEdit;
+
+      let existingCustom = {};
+      if (isEdit) {
+        const fam = state.families.find(f => f.id === familyId);
+        if (fam) {
+          document.getElementById("famIdDisplay").value = fam.id;
+          document.getElementById("famHeadName").value = fam.headName || "";
+          existingCustom = fam.customValues || {};
+        }
+      } else {
+        document.getElementById("famIdDisplay").value = nextSequentialId("FAM", state.families);
+        renderDynamicCustomFieldInputs("member", "famFirstMemCustomContainer", "famFirstMemCustomDivider", {}, "fam-mem-cf");
+      }
+
+      renderDynamicCustomFieldInputs("family", "famCustomFieldsContainer", "famCustomDivider", existingCustom);
+      openModal("familyModal");
+    }
+
+    async function saveFamilyForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById("famEditId").value;
+      const headName = document.getElementById("famHeadName").value.trim();
+
+      const duplicate = state.families.find(f => f.id !== editId && (f.headName || "").toLowerCase() === headName.toLowerCase());
+      if (duplicate) {
+        const msg = currentLang === "gu" ? `આ નામનો પરિવાર પહેલેથી છે (${duplicate.id} - ${duplicate.headName}). છતાં સાચવવો છે?` : `A family with this name already exists (${duplicate.id}). Save anyway?`;
+        if (!confirm(msg)) return;
+      }
+
+      const now = new Date().toISOString();
+      const famId = editId || document.getElementById("famIdDisplay").value;
+      const existing = editId ? state.families.find(f => f.id === editId) : null;
+
+      let firstMemberRecord = null;
+      if (!editId) {
+        const surname = document.getElementById("famFirstSurname").value.trim();
+        const firstName = document.getElementById("famFirstName").value.trim();
+        const fatherName = document.getElementById("famFirstFatherName").value.trim();
+        const gender = document.getElementById("famFirstGender").value;
+        const mobile = document.getElementById("famFirstMobile").value.trim();
+        const birthDate = document.getElementById("famFirstBirthDate").value;
+        let ageVal = document.getElementById("famFirstAge").value.trim();
+        if (birthDate && ageVal === "") ageVal = calculateAgeFromDate(birthDate);
+
+        firstMemberRecord = {
+          id: nextSequentialId("MEM", state.members),
+          familyId: famId,
+          surname, firstName, fatherName, gender, mobile, birthDate,
+          age: ageVal !== "" ? Number(ageVal) : "",
+          status: "active", deathDate: "", outOfTownNote: "",
+          customValues: collectDynamicCustomFieldValues("member", "fam-mem-cf"),
+          createdAt: now, updatedAt: now
+        };
+      }
+
+      const famRecord = {
+        id: famId, headName,
+        headMemberId: firstMemberRecord ? firstMemberRecord.id : (existing?.headMemberId || ""),
+        customValues: collectDynamicCustomFieldValues("family"),
+        createdAt: existing ? existing.createdAt : now, updatedAt: now
+      };
+
+      await dbPut("families", famRecord);
+      if (firstMemberRecord) await dbPut("members", firstMemberRecord);
+
+      await refreshState();
+      closeModal("familyModal");
+      showToast(editId ? (currentLang === "gu" ? "પરિવાર સાચવાઈ ગયો!" : "Family updated!") : (currentLang === "gu" ? "નવો પરિવાર અને પ્રથમ સભ્ય આપમેળે ઉમેરાઈ ગયા!" : "Family and first member created automatically!"));
+    }
+
+    async function deleteFamily(familyId) {
+      const fam = state.families.find(f => f.id === familyId);
+      if (!fam) return;
+      const famMembers = state.members.filter(m => m.familyId === familyId);
+      const msg = currentLang === "gu" ? `શું તમે "${fam.headName}" (${fam.id}) અને તેના બધા ${famMembers.length} સભ્યોને કાઢી નાખવા માંગો છો?` : `Delete family "${fam.headName}" (${fam.id}) and all ${famMembers.length} members?`;
+      if (!confirm(msg)) return;
+      await dbDelete("families", familyId);
+      for (const m of famMembers) await dbDelete("members", m.id);
+      await refreshState();
+      showToast(currentLang === "gu" ? "પરિવાર અને સભ્યો કાઢી નાખ્યા." : "Family deleted.");
+    }
+
+    let splitHeadManuallyEdited = false;
+    function markSplitHeadEdited() { splitHeadManuallyEdited = true; }
+
+    function onSplitMemberCheckboxChange() {
+      if (splitHeadManuallyEdited) return;
+      const firstChecked = document.querySelector(".split-mem-cb:checked");
+      if (firstChecked) {
+        const mem = state.members.find(m => m.id === firstChecked.value);
+        if (mem) document.getElementById("splitNewHeadName").value = getMemberFullName(mem);
+      } else {
+        document.getElementById("splitNewHeadName").value = "";
+      }
+    }
+
+    function openSplitFamilyModal(familyId) {
+      const fam = state.families.find(f => f.id === familyId);
+      if (!fam) return;
+      const famMembers = state.members.filter(m => m.familyId === familyId && getMemberStatus(m) !== "deceased");
+      if (famMembers.length === 0) { showToast(currentLang === "gu" ? "આ પરિવારમાં અલગ કરવા માટે કોઈ જીવિત સભ્ય નથી." : "No living members to split.", "warning"); return; }
+
+      document.getElementById("splitFamilyForm").reset();
+      splitHeadManuallyEdited = false;
+      document.getElementById("splitSourceFamilyId").value = familyId;
+      document.getElementById("splitNewFamilyId").value = nextSequentialId("FAM", state.families);
+      document.getElementById("splitSourceInfo").textContent = currentLang === "gu"
+        ? `મૂળ પરિવાર: ${fam.id} — ${fam.headName} (કુલ ${famMembers.length} જીવિત સભ્યો)`
+        : `Source Family: ${fam.id} — ${fam.headName} (${famMembers.length} living members)`;
+
+      document.getElementById("splitMembersList").innerHTML = famMembers.map(m => `
+        <label class="checkbox-label">
+          <input type="checkbox" class="split-mem-cb" value="${esc(m.id)}" onchange="onSplitMemberCheckboxChange()" />
+          <span>${esc(getMemberFullName(m))} (${esc(formatGender(m.gender))}, ${esc(getMemberAge(m) || "-")})</span>
+        </label>
+      `).join("");
+
+      renderDynamicCustomFieldInputs("family", "splitCustomFieldsContainer", "splitCustomDivider", fam.customValues || {}, "split-cf");
+      openModal("splitFamilyModal");
+    }
+
+    async function confirmSplitFamily(e) {
+      e.preventDefault();
+      const sourceFamilyId = document.getElementById("splitSourceFamilyId").value;
+      const selectedIds = Array.from(document.querySelectorAll(".split-mem-cb:checked")).map(cb => cb.value);
+      if (selectedIds.length === 0) { showToast(currentLang === "gu" ? "ઓછામાં ઓછો એક સભ્ય પસંદ કરો." : "Select at least one member.", "warning"); return; }
+
+      const sourceMembers = state.members.filter(m => m.familyId === sourceFamilyId && getMemberStatus(m) !== "deceased");
+      if (selectedIds.length === sourceMembers.length) {
+        const msg = currentLang === "gu" ? "તમે બધા સભ્યો પસંદ કર્યા છે, તેથી જૂનો પરિવાર ખાલી થઈ જશે. છતાં આગળ વધવું છે?" : "All living members selected. Continue?";
+        if (!confirm(msg)) return;
+      }
+
+      const newFamilyId = document.getElementById("splitNewFamilyId").value;
+      const newHeadName = document.getElementById("splitNewHeadName").value.trim();
+      const now = new Date().toISOString();
+
+      await dbPut("families", {
+        id: newFamilyId, headName: newHeadName, headMemberId: selectedIds[0] || "",
+        customValues: collectDynamicCustomFieldValues("family", "split-cf"),
+        createdAt: now, updatedAt: now
+      });
+
+      let movedHeadMember = null;
+      const sourceFam = state.families.find(f => f.id === sourceFamilyId);
+      for (const memId of selectedIds) {
+        const mem = state.members.find(m => m.id === memId);
+        if (mem) {
+          if (sourceFam && isMemberFamilyHead(sourceFam, mem)) movedHeadMember = mem;
+          mem.familyId = newFamilyId;
+          mem.updatedAt = now;
+          await dbPut("members", mem);
+        }
+      }
+
+      let updatedOldHead = movedHeadMember ? await autoUpdateFamilyHeadIfNeeded(sourceFamilyId, movedHeadMember) : null;
+      await refreshState();
+      closeModal("splitFamilyModal");
+      let msg = currentLang === "gu" ? `નવો પરિવાર ${newFamilyId} (${newHeadName}) બની ગયો!` : `New family ${newFamilyId} created!`;
+      if (updatedOldHead) msg += currentLang === "gu" ? ` જૂના પરિવારના મુખ્ય વ્યક્તિ '${updatedOldHead}' બની ગયા.` : ` Original head changed to '${updatedOldHead}'.`;
+      showToast(msg);
+    }
+
+    function statusBadgeHtml(m) {
+      const s = getMemberStatus(m);
+      if (s === "deceased") return `<span class="badge badge-red">${esc(formatStatus(s))}</span>`;
+      if (s === "migrated") return `<span class="badge badge-amber">${esc(formatStatus(s))}</span>`;
+      return `<span class="badge badge-green">${esc(formatStatus(s))}</span>`;
+    }
+
+    function viewFamilyDetails(familyId) {
+      const fam = state.families.find(f => f.id === familyId);
+      if (!fam) return;
+      const famMembers = state.members.filter(m => m.familyId === familyId && getMemberStatus(m) !== "deceased");
+      const famCustomFields = state.customFields.filter(cf => cf.scope === "family");
+
+      document.getElementById("familyViewTitle").textContent = `${fam.id} — ${fam.headName}`;
+      document.getElementById("familyViewBody").innerHTML = `
+        <div class="form-grid" style="margin-bottom:16px;">
+          <div class="detail-box"><div class="detail-label">${t("familyId")}</div><div class="detail-value">${esc(fam.id)}</div></div>
+          <div class="detail-box"><div class="detail-label">${t("familyHeadName")}</div><div class="detail-value">${esc(fam.headName)}</div></div>
+          <div class="detail-box"><div class="detail-label">${t("mainMobileLabel")}</div><div class="detail-value">${esc(getFamilyMainMobile(fam))}</div></div>
+          ${famCustomFields.map(cf => `<div class="detail-box"><div class="detail-label">${esc(cf.name)}</div><div class="detail-value">${esc(fam.customValues?.[cf.id] || "-")}</div></div>`).join("")}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+          <h3 style="margin:0; font-size:1rem; color:var(--primary);">${t("membersCount")} (${famMembers.length})</h3>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('familyViewModal'); openSplitFamilyModal('${fam.id}')">✂️ ${t("btnSplit")}</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('familyViewModal'); openMemberModal(null, '${fam.id}')">+ ${t("btnAddMember")}</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          ${famMembers.length === 0 ? `<div style="padding:14px; color:var(--text-muted);">${currentLang === "gu" ? "આ પરિવારમાં કોઈ જીવિત સભ્ય નથી." : "No living members."}</div>` : `
+            <table>
+              <thead><tr><th>ID</th><th>${t("personNameCol")}</th><th>${t("genderAgeCol")}</th><th>${t("mobileNumber")}</th><th>${t("statusCol")}</th><th>${t("actions")}</th></tr></thead>
+              <tbody>
+                ${famMembers.map(m => {
+                  const ageVal = getMemberAge(m);
+                  const isHead = isMemberFamilyHead(fam, m);
+                  return `
+                  <tr>
+                    <td>${esc(m.id)}</td>
+                    <td><button type="button" class="person-link-btn" onclick="closeModal('familyViewModal'); viewMemberDetails('${m.id}')">${esc(getMemberFullName(m))}</button>${isHead ? `<span class="badge badge-teal" style="margin-left:4px;">👑 ${t("headBadge")}</span>` : ""}</td>
+                    <td>${esc(formatGender(m.gender))}${ageVal !== "" ? ` (${esc(ageVal)})` : ""}</td>
+                    <td>${esc(m.mobile || "-")}</td>
+                    <td>${statusBadgeHtml(m)}</td>
+                    <td style="white-space:nowrap;"><button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('familyViewModal'); openMemberModal('${m.id}')">${t("actEdit")}</button></td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          `}
+        </div>
+      `;
+      openModal("familyViewModal");
+    }
+
+    function renderFamiliesView() {
+      const container = document.getElementById("familiesListContainer");
+      const filterText = (document.getElementById("quickFamilyFilter")?.value || "").trim().toLowerCase();
+      const statusFilter = state.familyStatusFilter;
+
+      const filtered = state.families.filter(f => {
+        const famMatch = !filterText || [f.id, f.headName, ...Object.values(f.customValues || {})].some(v => String(v || "").toLowerCase().includes(filterText));
+        if (!famMatch) return false;
+        if (statusFilter !== "all") return state.members.some(m => m.familyId === f.id && getMemberStatus(m) === statusFilter);
+        return true;
+      });
+
+      if (filtered.length === 0) { container.innerHTML = `<div class="empty-state">${currentLang === "gu" ? 'કોઈ પરિવાર મળ્યો નથી.' : 'No families found.'}</div>`; return; }
+
+      const famCustomFields = state.customFields.filter(cf => cf.scope === "family");
+
+      container.innerHTML = filtered.map(fam => {
+        const livingFamMembers = state.members.filter(m => m.familyId === fam.id && getMemberStatus(m) !== "deceased");
+        const members = statusFilter === "all" ? livingFamMembers : livingFamMembers.filter(m => getMemberStatus(m) === statusFilter);
+        const activeMembers = livingFamMembers.filter(m => getMemberStatus(m) === "active");
+        const mCount = activeMembers.filter(m => m.gender === "Male").length;
+        const fCount = activeMembers.filter(m => m.gender === "Female").length;
+        const oCount = livingFamMembers.filter(m => getMemberStatus(m) === "migrated").length;
+        const famMetaExtra = famCustomFields.map(cf => fam.customValues?.[cf.id] ? `<b>${esc(cf.name)}:</b> ${esc(fam.customValues[cf.id])}` : "").filter(Boolean).join(" | ");
+
+        return `
+          <div class="family-item">
+            <div class="family-item-head">
+              <div>
+                <div style="font-weight:700; font-size:1.05rem; color:var(--primary);"><span class="badge badge-teal">${esc(fam.id)}</span> ${esc(fam.headName)}</div>
+                <div class="family-meta">
+                  <b>${t("statusActiveShort")}:</b> ${activeMembers.length} (${t("maleShort")}: ${mCount}, ${t("femaleShort")}: ${fCount})
+                  ${oCount ? ` | <span style="color:var(--warning); font-weight:600;">${t("statusMigratedShort")}: ${oCount}</span>` : ""}
+                  ${famMetaExtra ? ` | ${famMetaExtra}` : ""}
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="openMemberModal(null, '${fam.id}')">${t("actAddMem")}</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openSplitFamilyModal('${fam.id}')">✂️ ${t("btnSplit")}</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="viewFamilyDetails('${fam.id}')">${t("actView")}</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openFamilyModal('${fam.id}')">${t("actEdit")}</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteFamily('${fam.id}')">${t("actDelete")}</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="border:none; border-radius:0;">
+              ${members.length === 0
+                ? `<div style="padding:12px 16px; color:var(--text-muted); font-size:0.88rem;">${currentLang === "gu" ? "આ પરિવારમાં કોઈ જીવિત સભ્ય નથી." : "No living members."}</div>`
+                : `<table>
+                    <thead><tr><th>ID</th><th>${t("personNameCol")}</th><th>${t("genderAgeCol")}</th><th>${t("mobileNumber")}</th><th>${t("statusCol")}</th><th>${t("actions")}</th></tr></thead>
+                    <tbody>
+                      ${members.map(m => {
+                        const ageVal = getMemberAge(m);
+                        const gBadge = m.gender === "Male" ? "badge-blue" : (m.gender === "Female" ? "badge-pink" : "badge-gray");
+                        const isHead = isMemberFamilyHead(fam, m);
+                        return `
+                        <tr>
+                          <td><span class="badge badge-gray">${esc(m.id)}</span></td>
+                          <td><button type="button" class="person-link-btn" onclick="viewMemberDetails('${m.id}')" title="${esc(t('clickNameHint'))}">${esc(getMemberFullName(m))}</button>${isHead ? `<span class="badge badge-teal" style="margin-left:4px;">👑 ${t("headBadge")}</span>` : ""}</td>
+                          <td><span class="badge ${gBadge}">${esc(formatGender(m.gender))}</span>${ageVal !== "" ? ` • <b>${esc(ageVal)}</b>` : ""}</td>
+                          <td>${esc(m.mobile || "-")}</td>
+                          <td>${statusBadgeHtml(m)}</td>
+                          <td style="white-space:nowrap;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="openMemberModal('${m.id}')">${t("actEdit")}</button>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="deleteMember('${m.id}')">${t("actDelete")}</button>
+                          </td>
+                        </tr>`;
+                      }).join("")}
+                    </tbody>
+                  </table>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* =========================================================
+       5B. DEATH SECTION
+    ========================================================= */
+    function renderDeathSection() {
+      const container = document.getElementById("deathSectionContainer");
+      const deceasedList = state.members.filter(m => getMemberStatus(m) === "deceased").sort((a, b) => (b.deathDate || "").localeCompare(a.deathDate || ""));
+      if (deceasedList.length === 0) {
+        container.innerHTML = `<div class="empty-state">${currentLang === "gu" ? "મૃત્યુ વિભાગમાં કોઈ રેકોર્ડ નથી." : "No records in Death Section."}</div>`;
+        return;
+      }
+      container.innerHTML = `
+        <table>
+          <thead><tr><th>ID</th><th>${t("personNameCol")}</th><th>${t("selectFamily")}</th><th>${t("genderAgeCol")}</th><th>${t("deathDateCol")}</th><th>${t("actions")}</th></tr></thead>
+          <tbody>
+            ${deceasedList.map(m => {
+              const fam = state.families.find(f => f.id === m.familyId);
+              const ageVal = getMemberAge(m);
+              const gBadge = m.gender === "Male" ? "badge-blue" : (m.gender === "Female" ? "badge-pink" : "badge-gray");
+              return `
+                <tr>
+                  <td><span class="badge badge-gray">${esc(m.id)}</span></td>
+                  <td><button type="button" class="person-link-btn" onclick="viewMemberDetails('${m.id}')">${esc(getMemberFullName(m))}</button></td>
+                  <td>${fam ? esc(`${fam.id} (${fam.headName})`) : esc(m.familyId)}</td>
+                  <td><span class="badge ${gBadge}">${esc(formatGender(m.gender))}</span>${ageVal !== "" ? ` • <b>${esc(ageVal)}</b>` : ""}</td>
+                  <td><span class="badge badge-red">${esc(m.deathDate || "-")}</span></td>
+                  <td style="white-space:nowrap;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openMemberModal('${m.id}')">${t("actEdit")}</button>
+                    <button type="button" class="btn btn-accent btn-sm" onclick="restoreDeceasedMember('${m.id}')">↩ ${t("btnRestoreToFamily")}</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteMember('${m.id}')">${t("actDelete")}</button>
+                  </td>
+                </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function restoreDeceasedMember(memberId) {
+      const m = state.members.find(x => x.id === memberId);
+      if (!m) return;
+      if (!confirm(currentLang === "gu" ? `"${getMemberFullName(m)}" ને ફરીથી પરિવારમાં હાજર કરવા છે?` : `Restore "${getMemberFullName(m)}" to family?`)) return;
+      m.status = "active"; m.deathDate = ""; m.updatedAt = new Date().toISOString();
+      await dbPut("members", m);
+      await refreshState();
+      showToast(currentLang === "gu" ? "સભ્ય ફરીથી પરિવારમાં ઉમેરાઈ ગયા!" : "Member restored!");
+    }
+
+    function exportDeathSectionToPdf() {
+      switchTab("pdf");
+      document.getElementById("pdfScope").value = "deceasedOnly";
+      onPdfScopeChange();
+      showToast(currentLang === "gu" ? "મૃત્યુ રજીસ્ટર PDF માટે તૈયાર છે." : "PDF scope set to Death Section.");
+    }
+
+    /* =========================================================
+       6. MEMBER MANAGEMENT & FULL DETAIL MODAL
+    ========================================================= */
+    function openQuickAddMember() {
+      if (state.families.length === 0) { showToast(currentLang === "gu" ? "પહેલા નવો પરિવાર ઉમેરો." : "Add a family first.", "warning"); openFamilyModal(); return; }
+      openMemberModal(null, state.families[0].id);
+    }
+
+    function openMemberModal(memberId = null, preselectedFamilyId = null) {
+      if (state.families.length === 0) { showToast(currentLang === "gu" ? "પહેલા નવો પરિવાર ઉમેરો." : "Create a family first.", "warning"); return; }
+
+      document.getElementById("memberForm").reset();
+      document.getElementById("memEditId").value = memberId || "";
+      document.getElementById("memberModalTitle").textContent = memberId ? (currentLang === "gu" ? "સભ્યની માહિતી સુધારો" : "Edit Member") : t("btnAddMember");
+
+      const famSelect = document.getElementById("memFamilyId");
+      famSelect.innerHTML = state.families.map(f => `<option value="${esc(f.id)}">${esc(f.id)} — ${esc(f.headName)}</option>`).join("");
+
+      let existingCustom = {};
+      if (memberId) {
+        const m = state.members.find(x => x.id === memberId);
+        if (m) {
+          document.getElementById("memIdDisplay").value = m.id;
+          famSelect.value = m.familyId;
+          document.getElementById("memSurname").value = m.surname || "";
+          document.getElementById("memFirstName").value = m.firstName || "";
+          document.getElementById("memFatherName").value = m.fatherName || "";
+          document.getElementById("memGender").value = m.gender || "";
+          document.getElementById("memMobile").value = m.mobile || "";
+          document.getElementById("memBirthDate").value = m.birthDate || "";
+          document.getElementById("memStatus").value = getMemberStatus(m);
+          document.getElementById("memDeathDate").value = m.deathDate || "";
+          document.getElementById("memOutNote").value = m.outOfTownNote || "";
+          document.getElementById("memAge").value = getMemberAge(m);
+          existingCustom = m.customValues || {};
+        }
+      } else {
+        document.getElementById("memIdDisplay").value = nextSequentialId("MEM", state.members);
+        document.getElementById("memStatus").value = "active";
+        if (preselectedFamilyId) famSelect.value = preselectedFamilyId;
+      }
+
+      onMemberStatusChange();
+      renderDynamicCustomFieldInputs("member", "memCustomFieldsContainer", "memCustomDivider", existingCustom);
+      openModal("memberModal");
+    }
+
+    async function saveMemberForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById("memEditId").value;
+      const familyId = document.getElementById("memFamilyId").value;
+      const surname = document.getElementById("memSurname").value.trim();
+      const firstName = document.getElementById("memFirstName").value.trim();
+      const fatherName = document.getElementById("memFatherName").value.trim();
+      const gender = document.getElementById("memGender").value;
+      const mobile = document.getElementById("memMobile").value.trim();
+      const birthDate = document.getElementById("memBirthDate").value;
+      const status = document.getElementById("memStatus").value || "active";
+      const deathDate = status === "deceased" ? document.getElementById("memDeathDate").value : "";
+      const outOfTownNote = status === "migrated" ? document.getElementById("memOutNote").value.trim() : "";
+      let ageVal = document.getElementById("memAge").value.trim();
+      if (birthDate && ageVal === "") ageVal = calculateAgeFromDate(birthDate, (status === "deceased" && deathDate) ? deathDate : "");
+
+      const duplicate = state.members.find(m => m.id !== editId && (m.surname || "").toLowerCase() === surname.toLowerCase() && (m.firstName || "").toLowerCase() === firstName.toLowerCase() && m.familyId === familyId);
+      if (duplicate && !confirm(currentLang === "gu" ? `આ નામનો સભ્ય (${duplicate.id}) પહેલેથી જ છે. છતાં સાચવવો છે?` : `Possible duplicate member (${duplicate.id}). Save anyway?`)) return;
+
+      const now = new Date().toISOString();
+      const existing = editId ? state.members.find(m => m.id === editId) : null;
+      const oldFamilyId = existing ? existing.familyId : familyId;
+
+      const record = {
+        id: editId || document.getElementById("memIdDisplay").value,
+        familyId, surname, firstName, fatherName, gender, mobile, birthDate,
+        age: ageVal !== "" ? Number(ageVal) : "", status, deathDate, outOfTownNote,
+        customValues: collectDynamicCustomFieldValues("member"),
+        createdAt: existing ? existing.createdAt : now, updatedAt: now
+      };
+
+      await dbPut("members", record);
+
+      let newHeadName = null;
+      if (status === "deceased") newHeadName = await autoUpdateFamilyHeadIfNeeded(familyId, record);
+      else if (existing && oldFamilyId !== familyId) newHeadName = await autoUpdateFamilyHeadIfNeeded(oldFamilyId, existing);
+
+      await refreshState();
+      closeModal("memberModal");
+
+      let toastMsg = status === "deceased"
+        ? (currentLang === "gu" ? "સભ્યનું નામ પરિવારમાંથી નીકળીને મૃત્યુ વિભાગમાં ઉમેરાઈ ગયું." : "Moved to Death Section.")
+        : (currentLang === "gu" ? "સભ્યની માહિતી સાચવી!" : "Member saved!");
+      if (newHeadName) toastMsg += currentLang === "gu" ? ` પરિવારના મુખ્ય વ્યક્તિ '${newHeadName}' બની ગયા છે.` : ` Family main person changed to '${newHeadName}'.`;
+      showToast(toastMsg);
+    }
+
+    async function deleteMember(memberId) {
+      const m = state.members.find(x => x.id === memberId);
+      if (!m) return;
+      if (!confirm(currentLang === "gu" ? `શું તમે "${getMemberFullName(m)}" (${m.id}) ને કાઢી નાખવા માંગો છો?` : `Delete "${getMemberFullName(m)}" (${m.id})?`)) return;
+      await dbDelete("members", memberId);
+      const newHeadName = await autoUpdateFamilyHeadIfNeeded(m.familyId, m);
+      await refreshState();
+      closeModal("memberViewModal");
+      let toastMsg = currentLang === "gu" ? "સભ્ય કાઢી નાખ્યો." : "Member deleted.";
+      if (newHeadName) toastMsg += currentLang === "gu" ? ` પરિવારના મુખ્ય વ્યક્તિ '${newHeadName}' બની ગયા છે.` : ` Family main person changed to '${newHeadName}'.`;
+      showToast(toastMsg);
+    }
+
+    function viewMemberDetails(memberId) {
+      const m = state.members.find(x => x.id === memberId);
+      if (!m) return;
+      const fam = state.families.find(f => f.id === m.familyId);
+      const memCustomFields = state.customFields.filter(cf => cf.scope === "member");
+      const famCustomFields = state.customFields.filter(cf => cf.scope === "family");
+      const ageVal = getMemberAge(m);
+      const statusVal = getMemberStatus(m);
+
+      document.getElementById("memberViewTitle").textContent = `${m.id} — ${getMemberFullName(m)}`;
+      document.getElementById("memberViewBody").innerHTML = `
+        <div class="form-grid">
+          <div class="detail-box"><div class="detail-label">${t("selectFamily")}</div><div class="detail-value">${fam ? esc(`${fam.id} — ${fam.headName}`) : "-"}</div></div>
+          <div class="detail-box"><div class="detail-label">${t("surname")}</div><div class="detail-value">${esc(m.surname || "-")}</div></div>
+          <div class="detail-box"><div class="detail-label">${t("firstName")}</div><div class="detail-value">${esc(m.firstName || "-")}</div></div>
+          <div class="detail-box"><div class="detail-label">${t("fatherName")}</div><div class="detail-value">${esc(m.fatherName || "-")}</div></div>
+          <div class="detail-box"><div class="detail-label">${t("gender")}</div><div class="detail-value">${esc(formatGender(m.gender))}</div></div>
+          <div class="detail-box"><div class="detail-label">${t("mobileNumber")}</div><div class="detail-value">${esc(m.mobile || "-")}</div></div>
+          <div class="detail-box"><div class="detail-label">${t("birthDate")}</div><div class="detail-value">${esc(m.birthDate || "-")}</div></div>
+          <div class="detail-box"><div class="detail-label">${t("ageCol")}</div><div class="detail-value">${ageVal !== "" ? esc(ageVal) : "-"}</div></div>
+          <div class="detail-box"><div class="detail-label">${t("statusCol")}</div><div class="detail-value">${statusBadgeHtml(m)}</div></div>
+          ${statusVal === "deceased" ? `<div class="detail-box"><div class="detail-label">${t("deathDateCol")}</div><div class="detail-value">${esc(m.deathDate || "-")}</div></div>` : ""}
+          ${statusVal === "migrated" ? `<div class="detail-box"><div class="detail-label">${t("outOfTownNote")}</div><div class="detail-value">${esc(m.outOfTownNote || "-")}</div></div>` : ""}
+          ${memCustomFields.map(cf => `<div class="detail-box"><div class="detail-label">${esc(cf.name)}</div><div class="detail-value">${esc(m.customValues?.[cf.id] || "-")}</div></div>`).join("")}
+          ${famCustomFields.map(cf => `<div class="detail-box"><div class="detail-label">${esc(cf.name)} (${t("selectFamily")})</div><div class="detail-value">${esc(fam?.customValues?.[cf.id] || "-")}</div></div>`).join("")}
+        </div>
+        ${statusVal !== "deceased" ? `
+          <div style="margin-top:18px; padding-top:14px; border-top:1px solid #e2e8f0;">
+            <h4 style="margin:0 0 8px; color:var(--primary);">${currentLang === "gu" ? "સભ્યને બીજા પરિવારમાં ખસેડો" : "Move Member to Another Family"}</h4>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="reassignFamilySelect" class="form-control" style="flex:1; min-width:220px;">
+                ${state.families.map(f => `<option value="${esc(f.id)}" ${f.id === m.familyId ? "selected" : ""}>${esc(f.id)} — ${esc(f.headName)}</option>`).join("")}
+              </select>
+              <button type="button" class="btn btn-warning btn-sm" onclick="reassignMember('${m.id}')">${currentLang === "gu" ? "ખસેડો" : "Move"}</button>
+            </div>
+          </div>
+        ` : ""}
+      `;
+      document.getElementById("memberViewFooter").innerHTML = `
+        <button type="button" class="btn btn-danger" onclick="deleteMember('${m.id}')">${t("actDelete")}</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal('memberViewModal'); openMemberModal('${m.id}')">${t("actEdit")}</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('memberViewModal')">${t("close")}</button>
+      `;
+      openModal("memberViewModal");
+    }
+
+    async function reassignMember(memberId) {
+      const m = state.members.find(x => x.id === memberId);
+      const newFamilyId = document.getElementById("reassignFamilySelect").value;
+      if (!m || !newFamilyId || newFamilyId === m.familyId) { showToast(currentLang === "gu" ? "મહેરબાની કરીને બીજો પરિવાર પસંદ કરો." : "Select a different family.", "warning"); return; }
+      const targetFam = state.families.find(f => f.id === newFamilyId);
+      if (!targetFam) return;
+      if (!confirm(currentLang === "gu" ? `"${getMemberFullName(m)}" ને ${targetFam.id} (${targetFam.headName}) પરિવારમાં ખસેડવા છે?` : `Move "${getMemberFullName(m)}" to ${targetFam.id}?`)) return;
+
+      const oldFamilyId = m.familyId;
+      m.familyId = newFamilyId;
+      m.updatedAt = new Date().toISOString();
+      await dbPut("members", m);
+
+      const newHeadName = await autoUpdateFamilyHeadIfNeeded(oldFamilyId, m);
+      await refreshState();
+      closeModal("memberViewModal");
+      let toastMsg = currentLang === "gu" ? "સભ્ય બીજા પરિવારમાં ખસેડાયો!" : "Member moved!";
+      if (newHeadName) toastMsg += currentLang === "gu" ? ` જૂના પરિવારના મુખ્ય વ્યક્તિ '${newHeadName}' બની ગયા છે.` : ` Previous head changed to '${newHeadName}'.`;
+      showToast(toastMsg);
+    }
+
+    /* =========================================================
+       7. SEARCH, STATUS & AGE GROUP FILTERING
+    ========================================================= */
+    function populateSearchDropdowns() {
+      const fSelect = document.getElementById("srchFamily");
+      const prevF = fSelect.value;
+      fSelect.innerHTML = `<option value="">${t("all")}</option>` + state.families.map(f => `<option value="${esc(f.id)}">${esc(f.id)} - ${esc(f.headName)}</option>`).join("");
+      fSelect.value = prevF;
+
+      const cfSelect = document.getElementById("srchCustomField");
+      const prevCf = cfSelect.value;
+      cfSelect.innerHTML = `<option value="">${t("all")}</option>` + state.customFields.map(cf => `<option value="${esc(cf.id)}">${esc(cf.name)}</option>`).join("");
+      cfSelect.value = prevCf;
+    }
+
+    function onAgeGroupPresetChange() {
+      const preset = document.getElementById("srchAgeGroup").value;
+      const minEl = document.getElementById("srchAgeMin");
+      const maxEl = document.getElementById("srchAgeMax");
+      if (preset === "") { minEl.value = ""; maxEl.value = ""; }
+      else if (preset === "60+") { minEl.value = 60; maxEl.value = ""; }
+      else if (preset.includes("-")) { const [a, b] = preset.split("-"); minEl.value = a; maxEl.value = b; }
+      runSearch();
+    }
+
+    function onManualAgeRangeInput() {
+      const minVal = document.getElementById("srchAgeMin").value;
+      const maxVal = document.getElementById("srchAgeMax").value;
+      document.getElementById("srchAgeGroup").value = (minVal === "" && maxVal === "") ? "" : "custom";
+      runSearch();
+    }
+
+    function resetSearchFilters() {
+      document.getElementById("srchStatus").value = "living";
+      ["srchKeyword", "srchGender", "srchAgeGroup", "srchAgeMin", "srchAgeMax", "srchFamily", "srchCustomField", "srchCustomVal"].forEach(id => { document.getElementById(id).value = ""; });
+      runSearch();
+    }
+
+    function runSearch() {
+      const kw = document.getElementById("srchKeyword").value.trim().toLowerCase();
+      const status = document.getElementById("srchStatus").value || "living";
+      const gender = document.getElementById("srchGender").value;
+      const ageMin = document.getElementById("srchAgeMin").value;
+      const ageMax = document.getElementById("srchAgeMax").value;
+      const familyId = document.getElementById("srchFamily").value;
+      const cfId = document.getElementById("srchCustomField").value;
+      const cfVal = document.getElementById("srchCustomVal").value.trim().toLowerCase();
+
+      const results = state.members.filter(m => {
+        const fam = state.families.find(f => f.id === m.familyId) || {};
+        const memAge = getMemberAge(m);
+        const memStatus = getMemberStatus(m);
+
+        if (status === "living") { if (memStatus === "deceased") return false; }
+        else if (status && memStatus !== status) return false;
+
+        if (gender && m.gender !== gender) return false;
+        if (familyId && m.familyId !== familyId) return false;
+        if (ageMin !== "" && (memAge === "" || Number(memAge) < Number(ageMin))) return false;
+        if (ageMax !== "" && (memAge === "" || Number(memAge) > Number(ageMax))) return false;
+
+        if (cfId) {
+          const cfDef = state.customFields.find(c => c.id === cfId);
+          const storedVal = cfDef?.scope === "family" ? (fam.customValues?.[cfId] || "") : (m.customValues?.[cfId] || "");
+          if (cfVal && !String(storedVal).toLowerCase().includes(cfVal)) return false;
+          if (!cfVal && !storedVal) return false;
+        } else if (cfVal) {
+          const allCfVals = [...Object.values(fam.customValues || {}), ...Object.values(m.customValues || {})].join(" ").toLowerCase();
+          if (!allCfVals.includes(cfVal)) return false;
+        }
+
+        if (kw) {
+          const hay = [
+            m.id, getMemberFullName(m), formatGender(m.gender, "gu"), formatGender(m.gender, "en"),
+            formatStatus(memStatus, "gu"), formatStatus(memStatus, "en"),
+            m.mobile, m.birthDate, m.deathDate, m.outOfTownNote, memAge, fam.id, fam.headName,
+            ...Object.values(fam.customValues || {}), ...Object.values(m.customValues || {})
+          ].join(" ").toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      state.lastSearchResults = results;
+      state.hasSearched = true;
+
+      const maleCount = results.filter(m => m.gender === "Male").length;
+      const femaleCount = results.filter(m => m.gender === "Female").length;
+      const deceasedCount = results.filter(m => getMemberStatus(m) === "deceased").length;
+      const migratedCount = results.filter(m => getMemberStatus(m) === "migrated").length;
+
+      document.getElementById("searchResultsHeading").textContent = `${currentLang === "gu" ? "પરિણામો" : "Results"} (${results.length})`;
+      document.getElementById("searchGenderSummary").innerHTML = `
+        <span class="badge badge-blue">${t("maleShort")}: ${maleCount}</span>
+        <span class="badge badge-pink">${t("femaleShort")}: ${femaleCount}</span>
+        ${deceasedCount ? `<span class="badge badge-red">${t("statusDeceasedShort")}: ${deceasedCount}</span>` : ""}
+        ${migratedCount ? `<span class="badge badge-amber">${t("statusMigratedShort")}: ${migratedCount}</span>` : ""}
+      `;
+
+      const container = document.getElementById("searchResultsContainer");
+      if (results.length === 0) {
+        container.innerHTML = `<div class="empty-state">${currentLang === "gu" ? "કોઈ માહિતી મળી નથી." : "No matching records found."}</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <table>
+          <thead><tr><th>${t("memberId")}</th><th>${t("familyId")}</th><th>${t("personNameCol")}</th><th>${t("genderAgeCol")}</th><th>${t("mobileNumber")}</th><th>${t("statusCol")}</th><th>${t("actions")}</th></tr></thead>
+          <tbody>
+            ${results.map(m => {
+              const ageVal = getMemberAge(m);
+              const gBadge = m.gender === "Male" ? "badge-blue" : (m.gender === "Female" ? "badge-pink" : "badge-gray");
+              return `
+                <tr>
+                  <td><span class="badge badge-gray">${esc(m.id)}</span></td>
+                  <td><span class="badge badge-teal">${esc(m.familyId)}</span></td>
+                  <td><button type="button" class="person-link-btn" onclick="viewMemberDetails('${m.id}')" title="${esc(t('clickNameHint'))}">${esc(getMemberFullName(m))}</button></td>
+                  <td><span class="badge ${gBadge}">${esc(formatGender(m.gender))}</span>${ageVal !== "" ? ` • <b>${esc(ageVal)}</b>` : ""}</td>
+                  <td>${esc(m.mobile || "-")}</td>
+                  <td>${statusBadgeHtml(m)}</td>
+                  <td style="white-space:nowrap;"><button type="button" class="btn btn-secondary btn-sm" onclick="openMemberModal('${m.id}')">${t("actEdit")}</button></td>
+                </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function exportSearchResultsToPdf() {
+      switchTab("pdf");
+      document.getElementById("pdfScope").value = "search";
+      onPdfScopeChange();
+      showToast(currentLang === "gu" ? "PDF અને પ્રિન્ટ માટે શોધના પરિણામો પસંદ કર્યા છે." : "Export scope set to Search Results.");
+    }
+
+    /* =========================================================
+       8. FAMILY HEADER ROW + SINGLE FULL NAME COLUMN PDF & PRINT
+    ========================================================= */
+    const DEFAULT_FAMILY_HEADER_FIELDS = [
+      { key: "fam_id", labelEn: "Family ID", labelGu: "પરિવાર ID", prop: "id", defaultChecked: true },
+      { key: "fam_headName", labelEn: "Main Person", labelGu: "મુખ્ય વ્યક્તિ", prop: "headName", defaultChecked: true },
+      { key: "fam_mainMobile", labelEn: "Main Mobile No.", labelGu: "મુખ્ય સભ્યનો મોબાઇલ", prop: "mainMobile", defaultChecked: true }
+    ];
+
+    const DEFAULT_MEMBER_PDF_FIELDS = [
+      { key: "memberId", labelEn: "Member ID", labelGu: "સભ્ય ID", source: "member", prop: "id", defaultChecked: false },
+      { key: "fullName", labelEn: "Full Name", labelGu: "પૂરું નામ", source: "member", prop: "fullName", defaultChecked: true },
+      { key: "gender", labelEn: "Gender", labelGu: "જાતિ", source: "member", prop: "gender", defaultChecked: true },
+      { key: "birthDate", labelEn: "Birth Date", labelGu: "જન્મ તારીખ", source: "member", prop: "birthDate", defaultChecked: true },
+      { key: "age", labelEn: "Age", labelGu: "ઉંમર", source: "member", prop: "age", defaultChecked: true },
+      { key: "status", labelEn: "Status", labelGu: "સ્થિતિ", source: "member", prop: "status", defaultChecked: true },
+      { key: "deathDate", labelEn: "Death Date", labelGu: "મૃત્યુ તારીખ", source: "member", prop: "deathDate", defaultChecked: false },
+      { key: "outOfTownNote", labelEn: "Out of Town Note", labelGu: "બહારગામ નોંધ", source: "member", prop: "outOfTownNote", defaultChecked: false }
+    ];
+
+    function getAllFamilyHeaderFields() {
+      const famCustom = state.customFields
+        .filter(cf => cf.scope === "family")
+        .map(cf => ({ key: `fam_cf_${cf.id}`, cfId: cf.id, labelEn: cf.name, labelGu: cf.name, defaultChecked: true }));
+      return [...DEFAULT_FAMILY_HEADER_FIELDS, ...famCustom];
+    }
+
+    function getAllMemberPdfFields() {
+      const memCustom = state.customFields
+        .filter(cf => cf.scope === "member")
+        .map(cf => ({ key: `cf_${cf.id}`, cfId: cf.id, labelEn: cf.name, labelGu: cf.name, source: "memberCustom", defaultChecked: true }));
+      return [...DEFAULT_MEMBER_PDF_FIELDS, ...memCustom];
+    }
+
+    function populatePdfControls() {
+      const famPick = document.getElementById("pdfFamilyPick");
+      famPick.innerHTML = state.families.map(f => `<option value="${esc(f.id)}">${esc(f.id)} — ${esc(f.headName)}</option>`).join("");
+
+      const memBox = document.getElementById("pdfMembersCheckboxes");
+      const livingMembers = state.members.filter(m => getMemberStatus(m) !== "deceased");
+      memBox.innerHTML = livingMembers.map(m => `
+        <label class="checkbox-label">
+          <input type="checkbox" class="pdf-member-pick" value="${esc(m.id)}" />
+          <span>${esc(getMemberFullName(m))} (${esc(m.familyId)})</span>
+        </label>
+      `).join("");
+
+      const famHeaderGrid = document.getElementById("pdfFamilyHeaderFieldsGrid");
+      const prevFamChecked = new Set(Array.from(document.querySelectorAll(".pdf-fam-hdr-cb:checked")).map(c => c.value));
+      famHeaderGrid.innerHTML = getAllFamilyHeaderFields().map(f => {
+        const isChecked = prevFamChecked.size > 0 ? prevFamChecked.has(f.key) : f.defaultChecked;
+        const label = currentLang === "gu" ? f.labelGu : f.labelEn;
+        return `<label class="checkbox-label"><input type="checkbox" class="pdf-fam-hdr-cb" value="${esc(f.key)}" ${isChecked ? "checked" : ""} /><span>${esc(label)}</span></label>`;
+      }).join("");
+
+      const colGrid = document.getElementById("pdfColumnsGrid");
+      const prevChecked = new Set(Array.from(document.querySelectorAll(".pdf-col-cb:checked")).map(c => c.value));
+      colGrid.innerHTML = getAllMemberPdfFields().map(f => {
+        const isChecked = prevChecked.size > 0 ? prevChecked.has(f.key) : f.defaultChecked;
+        const label = currentLang === "gu" ? f.labelGu : f.labelEn;
+        return `<label class="checkbox-label"><input type="checkbox" class="pdf-col-cb" value="${esc(f.key)}" ${isChecked ? "checked" : ""} onchange="updateSelectedColsCount()" /><span>${esc(label)}</span></label>`;
+      }).join("");
+
+      updateSelectedColsCount();
+      onPdfScopeChange();
+    }
+
+    function updateSelectedColsCount() {
+      const count = document.querySelectorAll(".pdf-col-cb:checked").length;
+      const includeSerial = document.getElementById("pdfIncludeSerial")?.checked ? 1 : 0;
+      const badge = document.getElementById("selectedColsCountBadge");
+      if (badge) badge.textContent = currentLang === "gu" ? `કુલ ${count + includeSerial} કોલમ` : `${count + includeSerial} Columns`;
+    }
+
+    function onPdfScopeChange() {
+      const scope = document.getElementById("pdfScope").value;
+      document.getElementById("pdfFamilyPickWrap").style.display = scope === "family" ? "flex" : "none";
+      document.getElementById("pdfMembersPickWrap").style.display = scope === "members" ? "flex" : "none";
+
+      if (scope === "deceasedOnly") {
+        const ddCb = document.querySelector('.pdf-col-cb[value="deathDate"]');
+        if (ddCb) { ddCb.checked = true; updateSelectedColsCount(); }
+      }
+      if (scope === "migratedOnly") {
+        const outCb = document.querySelector('.pdf-col-cb[value="outOfTownNote"]');
+        if (outCb) { outCb.checked = true; updateSelectedColsCount(); }
+      }
+    }
+
+    function onOrientationChanged() {
+      const orientation = document.getElementById("pdfOrientation").value;
+      const rowsInput = document.getElementById("pdfRowsPerPage");
+      if (orientation === "landscape" && Number(rowsInput.value) === 18) rowsInput.value = 13;
+      else if (orientation === "portrait" && Number(rowsInput.value) === 13) rowsInput.value = 18;
+    }
+
+    function togglePdfCols(checked) {
+      document.querySelectorAll(".pdf-col-cb").forEach(cb => cb.checked = checked);
+      updateSelectedColsCount();
+    }
+
+    function getRecordsForPdfExport() {
+      const scope = document.getElementById("pdfScope").value;
+      let targetMembers = [];
+      if (scope === "all") targetMembers = state.members.filter(m => getMemberStatus(m) !== "deceased");
+      else if (scope === "activeOnly") targetMembers = state.members.filter(m => getMemberStatus(m) === "active");
+      else if (scope === "migratedOnly") targetMembers = state.members.filter(m => getMemberStatus(m) === "migrated");
+      else if (scope === "deceasedOnly") targetMembers = state.members.filter(m => getMemberStatus(m) === "deceased");
+      else if (scope === "family") {
+        const fid = document.getElementById("pdfFamilyPick").value;
+        targetMembers = state.members.filter(m => m.familyId === fid && getMemberStatus(m) !== "deceased");
+      } else if (scope === "members") {
+        const selectedIds = new Set(Array.from(document.querySelectorAll(".pdf-member-pick:checked")).map(c => c.value));
+        targetMembers = state.members.filter(m => selectedIds.has(m.id));
+      } else if (scope === "search") {
+        targetMembers = state.hasSearched ? [...state.lastSearchResults] : state.members.filter(m => getMemberStatus(m) !== "deceased");
+      }
+      targetMembers.sort((a, b) => (a.familyId || "").localeCompare(b.familyId || ""));
+      return targetMembers;
+    }
+
+    function buildFamilyBannerText(fam, selectedFamFields, pdfLang) {
+      if (!fam || selectedFamFields.length === 0) return "";
+      const parts = [];
+      selectedFamFields.forEach(f => {
+        const label = pdfLang === "gu" ? f.labelGu : f.labelEn;
+        let val = "";
+        if (f.cfId) val = fam.customValues?.[f.cfId] || "-";
+        else if (f.prop === "mainMobile") val = getFamilyMainMobile(fam);
+        else val = fam[f.prop] || "-";
+        parts.push(`${label}: ${val}`);
+      });
+      return parts.join("   |   ");
+    }
+
+    function buildPdfTableModel() {
+      const pdfLang = document.getElementById("pdfLanguage").value;
+      const allMemFields = getAllMemberPdfFields();
+      const allFamHdrFields = getAllFamilyHeaderFields();
+
+      const checkedMemKeys = Array.from(document.querySelectorAll(".pdf-col-cb:checked")).map(cb => cb.value);
+      const checkedFamKeys = Array.from(document.querySelectorAll(".pdf-fam-hdr-cb:checked")).map(cb => cb.value);
+      const includeSerial = document.getElementById("pdfIncludeSerial").checked;
+
+      if (checkedMemKeys.length === 0) {
+        showToast(currentLang === "gu" ? "સભ્યો માટે ઓછામાં ઓછું એક કોલમ પસંદ કરો." : "Select at least one member column.", "warning");
+        return null;
+      }
+
+      const selectedMemFields = allMemFields.filter(f => checkedMemKeys.includes(f.key));
+      const selectedFamFields = allFamHdrFields.filter(f => checkedFamKeys.includes(f.key));
+
+      const blankBetweenFamilies = Math.max(0, Math.min(20, parseInt(document.getElementById("pdfBlankBetween").value || "0", 10)));
+      const blankBetweenRecords = Math.max(0, Math.min(5, parseInt(document.getElementById("pdfBlankRecords").value || "0", 10)));
+
+      const records = getRecordsForPdfExport();
+      if (records.length === 0) {
+        showToast(currentLang === "gu" ? "આ પસંદગીમાં કોઈ ડેટા નથી." : "No records found to export.", "warning");
+        return null;
+      }
+
+      const headers = [];
+      if (includeSerial) headers.push(pdfLang === "gu" ? "ક્રમ" : "No.");
+      selectedMemFields.forEach(f => headers.push(pdfLang === "gu" ? f.labelGu : f.labelEn));
+
+      const getMemberFieldVal = (field, mem) => {
+        if (field.source === "member") {
+          if (field.prop === "fullName") return getMemberFullName(mem);
+          if (field.prop === "gender") return formatGender(mem?.gender, pdfLang);
+          if (field.prop === "status") return formatStatus(getMemberStatus(mem), pdfLang);
+          if (field.prop === "age") {
+            const a = getMemberAge(mem);
+            return a !== "" ? a : "-";
+          }
+          return mem?.[field.prop] || "-";
+        }
+        if (field.source === "memberCustom") return mem?.customValues?.[field.cfId] || "-";
+        return "-";
+      };
+
+      const rows = [];
+      let prevFamId = null;
+      let rowNum = 1;
+      const blankCells = new Array(headers.length).fill("");
+
+      records.forEach((mem, idx) => {
+        const fam = state.families.find(f => f.id === mem.familyId) || { id: mem.familyId, headName: "-" };
+
+        if (mem.familyId !== prevFamId) {
+          if (prevFamId !== null) {
+            for (let b = 0; b < blankBetweenFamilies; b++) rows.push({ type: "blank", cells: [...blankCells] });
+          }
+          const bannerText = buildFamilyBannerText(fam, selectedFamFields, pdfLang);
+          if (bannerText) rows.push({ type: "familyHeader", text: bannerText });
+        }
+
+        const cells = [];
+        if (includeSerial) cells.push(String(rowNum));
+        selectedMemFields.forEach(f => {
+          const v = getMemberFieldVal(f, mem);
+          cells.push(v === "" || v === null || v === undefined ? "-" : String(v));
+        });
+
+        rows.push({ type: "member", cells });
+        rowNum++;
+
+        const nextMem = records[idx + 1];
+        if (nextMem && nextMem.familyId === mem.familyId) {
+          for (let r = 0; r < blankBetweenRecords; r++) rows.push({ type: "blank", cells: [...blankCells] });
+        }
+        prevFamId = mem.familyId;
+      });
+
+      return {
+        headers, rows, pdfLang,
+        totalRecords: records.length,
+        maleCount: records.filter(m => m.gender === "Male").length,
+        femaleCount: records.filter(m => m.gender === "Female").length
+      };
+    }
+
+    function paginateTableRows(rows, rowsPerPage) {
+      const chunks = [];
+      let i = 0;
+      while (i < rows.length) {
+        let end = Math.min(i + rowsPerPage, rows.length);
+        if (end < rows.length && rows[end - 1].type === "familyHeader") end--;
+        if (end <= i) end = Math.min(i + rowsPerPage, rows.length);
+        let slice = rows.slice(i, end);
+        if (chunks.length > 0) {
+          while (slice.length > 0 && slice[0].type === "blank") slice.shift();
+        }
+        if (slice.length > 0) chunks.push(slice);
+        i = end;
+      }
+      return chunks;
+    }
+
+    function getAutoFitMetrics(colCount, orientation, baseFontSize, autoFit) {
+      if (!autoFit) return { fontSize: baseFontSize, padX: 6, padY: 5 };
+      const threshold = orientation === "landscape" ? 10 : 7;
+      if (colCount <= threshold) return { fontSize: baseFontSize, padX: 6, padY: 5 };
+      const extra = colCount - threshold;
+      return {
+        fontSize: Math.max(7.2, baseFontSize - extra * 0.65),
+        padX: Math.max(2.5, 6 - extra * 0.55),
+        padY: Math.max(3, 5 - extra * 0.3)
+      };
+    }
+
+    function renderTableRowsHtml(rowObjs, headersLen, rowHeight, fit) {
+      let memberIdx = 0;
+      return rowObjs.map(rowObj => {
+        if (rowObj.type === "familyHeader") {
+          return `
+            <tr class="family-group-row" style="background:#e6f7f4;">
+              <td colspan="${headersLen}" style="border:1px solid #94a3b8; padding:${Math.max(5, fit.padY + 1)}px ${fit.padX + 2}px; color:#0f766e; font-weight:700; font-size:${fit.fontSize}px; white-space:normal; overflow-wrap:anywhere; word-break:break-word; line-height:1.45;">
+                <div style="width:100%; white-space:normal; overflow-wrap:anywhere; word-break:break-word;">${esc(rowObj.text)}</div>
+              </td>
+            </tr>
+          `;
+        }
+        if (rowObj.type === "blank") {
+          return `<tr style="height:${rowHeight}px; background:#ffffff;">${rowObj.cells.map(() => `<td style="border:1px solid #cbd5e1; padding:${fit.padY}px ${fit.padX}px;">&nbsp;</td>`).join("")}</tr>`;
+        }
+        const bg = (memberIdx % 2 === 1) ? "#f8fafc" : "#ffffff";
+        memberIdx++;
+        return `
+          <tr style="height:${rowHeight}px; background:${bg};">
+            ${rowObj.cells.map(cell => `<td style="border:1px solid #cbd5e1; padding:${fit.padY}px ${fit.padX}px; vertical-align:middle; overflow-wrap:anywhere; word-break:break-word;">${cell === "" ? "&nbsp;" : esc(cell)}</td>`).join("")}
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function buildPageHtml(chunkRows, model, pageNum, totalPages, config) {
+      const { orientation, rowHeight, fontSize, marginTop, marginSide, title, generatedAt, autoFit } = config;
+      const pageWpx = orientation === "landscape" ? 1123 : 794;
+      const pageHpx = orientation === "landscape" ? 794 : 1123;
+      const padTopPx = Math.round(marginTop * 3.78);
+      const padSidePx = Math.round(marginSide * 3.78);
+      const contentWpx = pageWpx - 2 * padSidePx;
+      const fit = getAutoFitMetrics(model.headers.length, orientation, fontSize, autoFit);
+
+      const subText = model.pdfLang === "gu"
+        ? `તારીખ: ${generatedAt}  |  કુલ: ${model.totalRecords} (પુરુષ: ${model.maleCount}, સ્ત્રી: ${model.femaleCount})`
+        : `Generated: ${generatedAt}  |  Total: ${model.totalRecords} (Male: ${model.maleCount}, Female: ${model.femaleCount})`;
+      const pageText = model.pdfLang === "gu" ? `પેજ ${pageNum} / ${totalPages}` : `Page ${pageNum} of ${totalPages}`;
+
+      return `
+        <div style="width:${pageWpx}px; min-height:${pageHpx}px; padding:${padTopPx}px ${padSidePx}px; background:#ffffff; color:#0f172a; display:flex; flex-direction:column; justify-content:space-between; box-sizing:border-box; font-family:'Noto Sans Gujarati','Inter',system-ui,sans-serif;">
+          <div style="width:${contentWpx}px; max-width:${contentWpx}px;">
+            <div style="border-bottom:2px solid #0f766e; padding-bottom:6px; margin-bottom:10px;">
+              <div style="font-size:${fontSize + 5}px; font-weight:700; color:#0f766e; line-height:1.3;">${esc(title)}</div>
+              <div style="font-size:${Math.max(9, fontSize - 1)}px; color:#475569; margin-top:2px;">${esc(subText)}</div>
+            </div>
+            <table style="width:100%; max-width:${contentWpx}px; border-collapse:collapse; table-layout:auto; font-size:${fit.fontSize}px;">
+              <thead>
+                <tr>
+                  ${model.headers.map(h => `<th style="background:#0f766e; color:#ffffff; border:1px solid #0f766e; padding:${fit.padY}px ${fit.padX}px; text-align:left; font-weight:700; overflow-wrap:anywhere; word-break:break-word;">${esc(h)}</th>`).join("")}
+                </tr>
+              </thead>
+              <tbody>${renderTableRowsHtml(chunkRows, model.headers.length, rowHeight, fit)}</tbody>
+            </table>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e2e8f0; padding-top:6px; margin-top:10px; font-size:10px; color:#64748b;">
+            <span>AshaCare</span><span>${esc(pageText)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    async function generatePdfReport() {
+      if (!window.jspdf || !window.html2canvas) {
+        showToast(currentLang === "gu" ? "PDF લાઇબ્રેરી લોડ થઈ નથી. 'પ્રિન્ટ પૂર્વાવલોકન' વાપરો." : "PDF library not loaded.", "error");
+        return;
+      }
+
+      const model = buildPdfTableModel();
+      if (!model) return;
+
+      const btn = document.getElementById("btnDownloadPdf");
+      btn.disabled = true;
+      showToast(currentLang === "gu" ? "PDF તૈયાર થઈ રહી છે, કૃપા કરી રાહ જુઓ..." : "Generating PDF, please wait...", "warning");
+
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+        const orientation = document.getElementById("pdfOrientation").value;
+        const rowsPerPage = Math.max(4, parseInt(document.getElementById("pdfRowsPerPage").value || "18", 10));
+        const rowHeight = Math.max(18, parseInt(document.getElementById("pdfRowHeight").value || "25", 10));
+        const fontSize = Math.max(8, parseInt(document.getElementById("pdfFontSize").value || "11", 10));
+        const marginTop = Math.max(5, parseInt(document.getElementById("pdfMarginTop").value || "10", 10));
+        const marginSide = Math.max(5, parseInt(document.getElementById("pdfMarginSide").value || "8", 10));
+        const autoFit = document.getElementById("pdfAutoFitCols").checked;
+        const title = document.getElementById("pdfReportTitle").value.trim() || "AshaCare Report";
+        const generatedAt = new Date().toLocaleString();
+
+        const chunks = paginateTableRows(model.rows, rowsPerPage);
+        const staging = document.getElementById("pdfStagingContainer");
+        staging.innerHTML = chunks.map((chunkRows, idx) =>
+          buildPageHtml(chunkRows, model, idx + 1, chunks.length, { orientation, rowHeight, fontSize, marginTop, marginSide, title, generatedAt, autoFit })
+        ).join("");
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation, unit: "mm", format: "a4" });
+        const pageWidthMm = doc.internal.pageSize.getWidth();
+        const pageHeightMm = doc.internal.pageSize.getHeight();
+
+        const pageNodes = staging.children;
+        for (let i = 0; i < pageNodes.length; i++) {
+          const canvas = await html2canvas(pageNodes[i], { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
+          const imgData = canvas.toDataURL("image/jpeg", 0.95);
+          const ratio = canvas.width / canvas.height;
+          let renderW = pageWidthMm;
+          let renderH = renderW / ratio;
+          if (renderH > pageHeightMm) { renderH = pageHeightMm; renderW = renderH * ratio; }
+          if (i > 0) doc.addPage();
+          doc.addImage(imgData, "JPEG", (pageWidthMm - renderW) / 2, 0, renderW, renderH);
+        }
+
+        staging.innerHTML = "";
+        doc.save(`${title.replace(/\s+/g, "_")}.pdf`);
+        showToast(currentLang === "gu" ? "પરફેક્ટ PDF ડાઉનલોડ થઈ ગઈ!" : "PDF downloaded!");
+      } catch (err) {
+        console.error(err);
+        showToast(currentLang === "gu" ? "PDF બનાવવામાં ભૂલ આવી. પ્રિન્ટ પૂર્વાવલોકન વાપરો." : "PDF error.", "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function applyDynamicPrintOrientation(orientation, marginTop, marginSide) {
+      document.getElementById("dynamicPrintStyle").textContent = `@media print { @page { size: A4 ${orientation}; margin: ${marginTop}mm ${marginSide}mm; } }`;
+    }
+
+    function setPreviewOrientation(orientation) {
+      document.getElementById("pdfOrientation").value = orientation;
+      openPrintPreview();
+    }
+
+    function triggerPrintNow() {
+      const orientation = document.getElementById("pdfOrientation").value;
+      const marginTop = Math.max(5, parseInt(document.getElementById("pdfMarginTop").value || "10", 10));
+      const marginSide = Math.max(5, parseInt(document.getElementById("pdfMarginSide").value || "8", 10));
+      applyDynamicPrintOrientation(orientation, marginTop, marginSide);
+      window.print();
+    }
+
+    function openPrintPreview() {
+      const model = buildPdfTableModel();
+      if (!model) return;
+      const orientation = document.getElementById("pdfOrientation").value;
+      const rowHeight = Math.max(18, parseInt(document.getElementById("pdfRowHeight").value || "25", 10));
+      const baseFontSize = Math.max(8, parseInt(document.getElementById("pdfFontSize").value || "11", 10));
+      const marginTop = Math.max(5, parseInt(document.getElementById("pdfMarginTop").value || "10", 10));
+      const marginSide = Math.max(5, parseInt(document.getElementById("pdfMarginSide").value || "8", 10));
+      const autoFit = document.getElementById("pdfAutoFitCols").checked;
+      const title = document.getElementById("pdfReportTitle").value.trim() || "AshaCare Report";
+
+      applyDynamicPrintOrientation(orientation, marginTop, marginSide);
+      const fit = getAutoFitMetrics(model.headers.length, orientation, baseFontSize, autoFit);
+      const previewMaxW = orientation === "landscape" ? "1080px" : "760px";
+
+      document.getElementById("btnPreviewPortrait").classList.toggle("btn-primary", orientation === "portrait");
+      document.getElementById("btnPreviewPortrait").classList.toggle("btn-secondary", orientation !== "portrait");
+      document.getElementById("btnPreviewLandscape").classList.toggle("btn-primary", orientation === "landscape");
+      document.getElementById("btnPreviewLandscape").classList.toggle("btn-secondary", orientation !== "landscape");
+
+      const orientLabel = orientation === "landscape" ? t("landscapeShort") : t("portraitShort");
+      const subText = model.pdfLang === "gu"
+        ? `${new Date().toLocaleString()} | કુલ: ${model.totalRecords} (પુરુષ: ${model.maleCount}, સ્ત્રી: ${model.femaleCount})`
+        : `${new Date().toLocaleString()} | Total: ${model.totalRecords} (Male: ${model.maleCount}, Female: ${model.femaleCount})`;
+
+      document.getElementById("printPreviewContent").innerHTML = `
+        <div class="print-sheet-preview" style="max-width:${previewMaxW};">
+          <div style="border-bottom:2px solid #0f766e; padding-bottom:6px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h2 style="margin:0; color:#0f766e; font-size:${baseFontSize + 5}px;">${esc(title)}</h2>
+              <div style="font-size:${Math.max(9, baseFontSize - 1)}px; color:#475569; margin-top:2px;">${esc(subText)}</div>
+            </div>
+            <span class="badge badge-teal no-print">${esc(orientLabel)} • ${model.headers.length} ${currentLang === "gu" ? "કોલમ" : "Columns"}</span>
+          </div>
+          <table class="print-table" style="font-size:${fit.fontSize}px;">
+            <thead><tr>${model.headers.map(h => `<th style="background:#0f766e; color:#ffffff; border:1px solid #0f766e; padding:${fit.padY}px ${fit.padX}px; text-align:left;">${esc(h)}</th>`).join("")}</tr></thead>
+            <tbody>${renderTableRowsHtml(model.rows, model.headers.length, rowHeight, fit)}</tbody>
+          </table>
+        </div>
+      `;
+      openModal("printPreviewModal");
+    }
+
+    /* =========================================================
+       9. BACKUP & RESTORE
+    ========================================================= */
+    function exportDatabaseBackup() {
+      const payload = { app: "AshaCare", version: 11, exportedAt: new Date().toISOString(), families: state.families, members: state.members, customFields: state.customFields };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `AshaCare_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(currentLang === "gu" ? "બેકઅપ ફાઇલ ડાઉનલોડ થઈ!" : "Backup downloaded!");
+    }
+
+    function importDatabaseBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!data || !Array.isArray(data.families) || !Array.isArray(data.members) || !Array.isArray(data.customFields)) throw new Error("Invalid backup file.");
+          if (!confirm(currentLang === "gu" ? `${data.families.length} પરિવારો, ${data.members.length} સભ્યો અને ${data.customFields.length} કસ્ટમ ફીલ્ડ્સ પાછા ઉમેરવા છે?` : `Restore backup?`)) return;
+          for (const cf of data.customFields) if (cf.id && cf.name) await dbPut("customFields", cf);
+          for (const f of data.families) if (f.id && f.headName) await dbPut("families", f);
+          for (const m of data.members) if (m.id && (m.firstName || m.fullName) && m.familyId) await dbPut("members", m);
+          await refreshState();
+          showToast(currentLang === "gu" ? "બેકઅપ સફળતાપૂર્વક રીસ્ટોર થયો!" : "Backup restored!");
+        } catch (err) {
+          showToast((currentLang === "gu" ? "ખોટી ફાઇલ: " : "Invalid file: ") + err.message, "error");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    async function clearAllDatabase() {
+      if (!confirm(currentLang === "gu" ? "ચેતવણી: બધા પરિવારો, સભ્યો અને કસ્ટમ ફીલ્ડ્સ હંમેશા માટે કાઢી નાખવા છે?" : "WARNING: Delete ALL records?")) return;
+      await dbClear("families");
+      await dbClear("members");
+      await dbClear("customFields");
+      await refreshState();
+      showToast(currentLang === "gu" ? "બધો ડેટા સાફ થઈ ગયો." : "All records cleared.", "warning");
+    }
+
+    /* =========================================================
+       10. DASHBOARD & SAMPLE DATA
+    ========================================================= */
+    function renderDashboard() {
+      const activeMembers = state.members.filter(m => getMemberStatus(m) === "active");
+      const activeMales = activeMembers.filter(m => m.gender === "Male").length;
+      const activeFemales = activeMembers.filter(m => m.gender === "Female").length;
+      const deceasedCount = state.members.filter(m => getMemberStatus(m) === "deceased").length;
+      const migratedCount = state.members.filter(m => getMemberStatus(m) === "migrated").length;
+
+      document.getElementById("dashboardStats").innerHTML = `
+        <div class="stat-card clickable" onclick="switchTab('families')"><div class="stat-icon">🏠</div><div><div class="stat-value">${state.families.length}</div><div class="stat-label">${t("totalFamilies")}</div></div></div>
+        <div class="stat-card clickable" onclick="jumpToStatusSearch('active')"><div class="stat-icon green">👨‍👩‍👧‍👦</div><div><div class="stat-value">${activeMembers.length}</div><div class="stat-label">${t("totalActiveMembers")}</div></div></div>
+        <div class="stat-card clickable" onclick="jumpToStatusSearch('active')"><div class="stat-icon blue">👨</div><div><div class="stat-value">${activeMales}</div><div class="stat-label">${t("totalMales")}</div></div></div>
+        <div class="stat-card clickable" onclick="jumpToStatusSearch('active')"><div class="stat-icon pink">👩</div><div><div class="stat-value">${activeFemales}</div><div class="stat-label">${t("totalFemales")}</div></div></div>
+        <div class="stat-card clickable" onclick="switchTab('death')"><div class="stat-icon red">🕯️</div><div><div class="stat-value">${deceasedCount}</div><div class="stat-label">${t("totalDeceased")}</div></div></div>
+        <div class="stat-card clickable" onclick="jumpToStatusSearch('migrated')"><div class="stat-icon amber">🧳</div><div><div class="stat-value">${migratedCount}</div><div class="stat-label">${t("totalMigrated")}</div></div></div>
+      `;
+
+      const recentFam = [...state.families].slice(0, 5);
+      document.getElementById("recentFamiliesList").innerHTML = recentFam.length === 0
+        ? `<div class="empty-state">${currentLang === "gu" ? "હજુ કોઈ પરિવાર ઉમેરેલ નથી." : "No families yet."}</div>`
+        : recentFam.map(f => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #f1f5f9;">
+            <div><b>${esc(f.headName)}</b> <span class="badge badge-teal">${esc(f.id)}</span><div style="font-size:0.8rem; color:var(--text-muted);">${new Date(f.createdAt).toLocaleDateString()}</div></div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="viewFamilyDetails('${f.id}')">${t("actView")}</button>
+          </div>
+        `).join("");
+
+      const allUpdated = [
+        ...state.families.map(f => ({ id: f.id, title: f.headName, type: currentLang === "gu" ? "પરિવાર" : "Family", kind: "Family", updatedAt: f.updatedAt || f.createdAt })),
+        ...state.members.map(m => ({ id: m.id, title: getMemberFullName(m), type: currentLang === "gu" ? "સભ્ય" : "Member", kind: "Member", updatedAt: m.updatedAt || m.createdAt }))
+      ].sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")).slice(0, 5);
+
+      document.getElementById("recentUpdatedList").innerHTML = allUpdated.length === 0
+        ? `<div class="empty-state">${currentLang === "gu" ? "હજુ કોઈ અપડેટ નથી." : "No updates yet."}</div>`
+        : allUpdated.map(item => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #f1f5f9;">
+            <div>
+              <button type="button" class="person-link-btn" style="font-size:0.9rem;" onclick="${item.kind === 'Family' ? `viewFamilyDetails('${item.id}')` : `viewMemberDetails('${item.id}')`}">${esc(item.title)}</button>
+              <span class="badge badge-gray">${esc(item.id)}</span>
+              <div style="font-size:0.8rem; color:var(--text-muted);">${esc(item.type)} • ${new Date(item.updatedAt).toLocaleString()}</div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="${item.kind === 'Family' ? `viewFamilyDetails('${item.id}')` : `viewMemberDetails('${item.id}')`}">${t("actOpen")}</button>
+          </div>
+        `).join("");
+    }
+
+    function renderAllUI() {
+      renderDashboard();
+      renderFamiliesView();
+      renderDeathSection();
+      renderCustomFieldsTable();
+      populateSearchDropdowns();
+      populatePdfControls();
+      renderMissingFieldsView();
+      if (document.getElementById("view-search").classList.contains("active")) runSearch();
+    }
+
+    async function loadSampleData(forceConfirm = false) {
+      if (forceConfirm && !confirm(currentLang === "gu" ? "નમૂના પરિવાર ડેટા લોડ કરવો છે?" : "Load sample demonstration family?")) return;
+
+      const now = new Date().toISOString();
+      const sampleCustomFields = [
+        { id: "CF-001", name: "રેશનકાર્ડ નંબર", type: "short_text", scope: "family", options: [], createdAt: now, updatedAt: now }
+      ];
+      const sampleFamilies = [
+        { id: "FAM-001", headName: "પટેલ રમેશભાઈ મગનભાઈ", headMemberId: "MEM-001", customValues: { "CF-001": "RC-102458" }, createdAt: now, updatedAt: now },
+        { id: "FAM-002", headName: "પરમાર કિશનભાઈ રામજીભાઈ", headMemberId: "MEM-004", customValues: { "CF-001": "RC-204912" }, createdAt: now, updatedAt: now }
+      ];
+      const sampleMembers = [
+        { id: "MEM-001", familyId: "FAM-001", surname: "પટેલ", firstName: "રમેશભાઈ", fatherName: "મગનભાઈ", gender: "Male", mobile: "9000000001", birthDate: "1982-05-14", age: 43, status: "active", deathDate: "", outOfTownNote: "", customValues: {}, createdAt: now, updatedAt: now },
+        { id: "MEM-002", familyId: "FAM-001", surname: "પટેલ", firstName: "સવિતાબેન", fatherName: "રમેશભાઈ", gender: "Female", mobile: "9000000002", birthDate: "1986-08-22", age: 39, status: "active", deathDate: "", outOfTownNote: "", customValues: {}, createdAt: now, updatedAt: now },
+        { id: "MEM-003", familyId: "FAM-001", surname: "પટેલ", firstName: "આરવ", fatherName: "રમેશભાઈ", gender: "Male", mobile: "", birthDate: "2022-03-10", age: 4, status: "active", deathDate: "", outOfTownNote: "", customValues: {}, createdAt: now, updatedAt: now },
+        { id: "MEM-004", familyId: "FAM-002", surname: "પરમાર", firstName: "કિશનભાઈ", fatherName: "રામજીભાઈ", gender: "Male", mobile: "9000000003", birthDate: "", age: 64, status: "migrated", deathDate: "", outOfTownNote: "અમદાવાદ", customValues: {}, createdAt: now, updatedAt: now },
+        { id: "MEM-005", familyId: "FAM-002", surname: "પરમાર", firstName: "શાંતાબેન", fatherName: "રામજીભાઈ", gender: "Female", mobile: "", birthDate: "1945-04-12", age: 79, status: "deceased", deathDate: "2024-06-18", outOfTownNote: "", customValues: {}, createdAt: now, updatedAt: now }
+      ];
+
+      for (const cf of sampleCustomFields) await dbPut("customFields", cf);
+      for (const f of sampleFamilies) await dbPut("families", f);
+      for (const m of sampleMembers) await dbPut("members", m);
+
+      await refreshState();
+      if (forceConfirm) showToast(currentLang === "gu" ? "નમૂના ડેટા લોડ થયો!" : "Sample data loaded!");
+    }
+
+    /* =========================================================
+       11. INIT
+    ========================================================= */
+    window.addEventListener("DOMContentLoaded", async () => {
+      try {
+        await openDatabase();
+        const existingFamilies = await dbGetAll("families");
+        if (existingFamilies.length === 0) await loadSampleData(false);
+        else await refreshState();
+      } catch (err) {
+        console.error(err);
+        showToast("IndexedDB error.", "error");
+      }
+    });
+  </script>
+</body>
+</html>
